@@ -96,10 +96,14 @@ function BusinessPage() {
     });
     setSaving(false);
     if (error) {
-      toast.error(error.message);
-      refetch();
-      setTime(null);
-      return;
+      toast.error(
+        error.code === "23P01"
+        ? "Este horário acabou de ser reservado. Escolha outro."
+        : error.message,
+      );
+    refetch();
+    setTime(null);
+    return;
     }
     toast.success("Agendamento confirmado!");
     navigate({ to: "/agenda" });
