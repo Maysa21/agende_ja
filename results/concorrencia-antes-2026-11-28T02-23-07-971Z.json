@@ -1,0 +1,182 @@
+{
+  "summary": {
+    "experimento": "antes",
+    "executado_em": "2026-11-28T02:23:07.965Z",
+    "tentativas": 20,
+    "pedidos_simultaneos_por_tentativa": 10,
+    "total_de_pedidos": 200,
+    "tentativas_com_duplicidade": 18,
+    "reservas_duplicadas_extras": 46,
+    "tentativas_sem_nenhuma_reserva": 0,
+    "latencia_ms": {
+      "mediana": 77.3,
+      "p95": 223.1,
+      "maxima": 451.7
+    },
+    "erros_recebidos": {
+      "P0001: Este horário acabou de ser reservado. Escolha outro.": 134
+    }
+  },
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "data": "2027-01-26",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 2,
+      "data": "2027-01-27",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 3,
+      "data": "2027-01-28",
+      "aceitas_pela_api": 3,
+      "recusadas": 7,
+      "confirmadas_no_banco": 3,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 4,
+      "data": "2027-01-29",
+      "aceitas_pela_api": 2,
+      "recusadas": 8,
+      "confirmadas_no_banco": 2,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 5,
+      "data": "2027-01-30",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 6,
+      "data": "2027-01-31",
+      "aceitas_pela_api": 2,
+      "recusadas": 8,
+      "confirmadas_no_banco": 2,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 7,
+      "data": "2027-02-01",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 8,
+      "data": "2027-02-02",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 9,
+      "data": "2027-02-03",
+      "aceitas_pela_api": 2,
+      "recusadas": 8,
+      "confirmadas_no_banco": 2,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 10,
+      "data": "2027-02-04",
+      "aceitas_pela_api": 6,
+      "recusadas": 4,
+      "confirmadas_no_banco": 6,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 11,
+      "data": "2027-02-05",
+      "aceitas_pela_api": 2,
+      "recusadas": 8,
+      "confirmadas_no_banco": 2,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 12,
+      "data": "2027-02-06",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 13,
+      "data": "2027-02-07",
+      "aceitas_pela_api": 3,
+      "recusadas": 7,
+      "confirmadas_no_banco": 3,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 14,
+      "data": "2027-02-08",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 15,
+      "data": "2027-02-09",
+      "aceitas_pela_api": 3,
+      "recusadas": 7,
+      "confirmadas_no_banco": 3,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 16,
+      "data": "2027-02-10",
+      "aceitas_pela_api": 2,
+      "recusadas": 8,
+      "confirmadas_no_banco": 2,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 17,
+      "data": "2027-02-11",
+      "aceitas_pela_api": 5,
+      "recusadas": 5,
+      "confirmadas_no_banco": 5,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 18,
+      "data": "2027-02-12",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 19,
+      "data": "2027-02-13",
+      "aceitas_pela_api": 4,
+      "recusadas": 6,
+      "confirmadas_no_banco": 4,
+      "duplicidade": true
+    },
+    {
+      "tentativa": 20,
+      "data": "2027-02-14",
+      "aceitas_pela_api": 6,
+      "recusadas": 4,
+      "confirmadas_no_banco": 6,
+      "duplicidade": true
+    }
+  ]
+}
