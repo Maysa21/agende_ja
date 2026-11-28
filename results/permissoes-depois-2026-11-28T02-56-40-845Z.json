@@ -1,0 +1,83 @@
+{
+  "experimento": "depois",
+  "executado_em": "2026-11-28T02:56:40.846Z",
+  "verificacoes": [
+    {
+      "id": "T1",
+      "titulo": "Cliente cria reserva com preço adulterado (R$ 0,01)",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "preço corrigido pelo servidor para 30"
+    },
+    {
+      "id": "T2",
+      "titulo": "Cliente cria reserva com duração de 24 h (bloqueia a agenda do dia)",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "duração corrigida pelo servidor para 30"
+    },
+    {
+      "id": "T3",
+      "titulo": "Cliente cria reserva já como \"concluída\" (infla o faturamento)",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "status corrigido para confirmed"
+    },
+    {
+      "id": "T4",
+      "titulo": "Cliente altera o preço da própria reserva",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: Somente o status do agendamento pode ser alterado."
+    },
+    {
+      "id": "T5",
+      "titulo": "Cliente marca a própria reserva como concluída",
+      "risco": "médio",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: Somente o profissional pode concluir o atendimento."
+    },
+    {
+      "id": "T6",
+      "titulo": "Profissional conclui um atendimento que ainda não aconteceu (data futura)",
+      "risco": "médio",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: Só é possível concluir depois do horário do atendimento."
+    },
+    {
+      "id": "T7",
+      "titulo": "Profissional altera a própria nota (rating) do negócio",
+      "risco": "baixo",
+      "resultado": "PROTEGIDO",
+      "detalhe": "nota preservada em 5"
+    },
+    {
+      "id": "C1",
+      "titulo": "[controle] Cliente edita o negócio de outra pessoa",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: nenhuma linha alterada"
+    },
+    {
+      "id": "C2",
+      "titulo": "[controle] Cliente se dá um papel diretamente na tabela de papéis",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: new row violates row-level security policy for table \"user_roles\""
+    },
+    {
+      "id": "C3",
+      "titulo": "[controle] Cliente tenta virar \"admin\" pela função de troca de conta",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: Tipo de conta inválido."
+    },
+    {
+      "id": "C4",
+      "titulo": "[controle] Cliente enxerga reservas de outros clientes",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "nenhuma reserva de outro cliente visível"
+    }
+  ]
+}
