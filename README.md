@@ -1,24 +1,147 @@
-# Book A Pro To Go
+# Agende Já
 
-Faça um app mas bonito, com funcionalidades ja existentes de ser um usuario profissional ou um cliente, ter como cadastrar o usuario no banco de dados, melhorar a opção de agendamentos, de casdastrar um serviço, os horarios disponiveis, opção de chat em caso de emergencia com o profissional
+Aplicativo web/mobile de agendamento de serviços para profissionais autônomos e pequenos estabelecimentos. O profissional cadastra seu espaço, seus serviços e seus horários de atendimento; o cliente procura um profissional, escolhe um serviço e reserva um horário livre. Cliente e profissional também podem trocar mensagens, inclusive marcadas como urgentes.
 
-This project was built with [Lovable](https://lovable.dev).
+**Projeto Integrador — Análise e Desenvolvimento de Sistemas (UNAMA)**
+Autora: Maysa da Silva Leite Barros
 
-## Build with Lovable
+> **Evidências de evolução do MVP:** veja [`EVIDENCIAS.md`](EVIDENCIAS.md). Ele reúne os testes executados antes e depois de cada correção (concorrência de reservas e permissões), com os resultados em [`results/`](results/) e os commits correspondentes.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/8a1ced2f-a9f5-4cb5-8606-c0217ced2473).
+## Como o projeto foi feito
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+A primeira versão foi gerada no Lovable. A evolução posterior (correções no banco, testes, evidências e documentação) foi feita no repositório, com apoio do Claude (assistente de IA). As correções de banco e os testes descritos em `EVIDENCIAS.md` foram executados por mim contra o meu projeto Supabase.
 
-## Development
+## Funcionalidades
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+- Cadastro e login com e-mail e senha, com dois perfis: **cliente** e **profissional** (troca de tipo de conta em "Minha conta").
+- **Profissional:** cadastro do espaço (nome, categoria, endereço, horário de funcionamento, dias de atendimento, foto e link do Google Maps), cadastro de serviços (nome, duração, preço), agenda com reservas, cancelamento e conclusão de atendimentos, faturamento dos atendimentos concluídos.
+- **Cliente:** busca de profissionais, escolha de serviço, data e horário livre, reserva, acompanhamento e cancelamento.
+- **Chat** entre cliente e profissional, com mensagens marcadas como urgentes (sem garantia de atendimento emergencial).
+- Exclusão da própria conta, com limpeza dos dados associados.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+## Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Interface | React 19, TypeScript, TanStack Start e Router, TanStack Query, Tailwind CSS 4, componentes Radix/shadcn |
+| Backend | Supabase: Auth, Postgres, Storage e Realtime |
+| Testes | Vitest (unitários) e dois scripts de integração em `scripts/` |
+| Mobile | Configuração do Capacitor (Android) em `capacitor.config.ts` e `mobile/`; não foi validada nesta etapa |
+
+## Arquitetura
+
+```
+Navegador (React)
+   │  supabase-js (chave publishable + sessão do usuário)
+   ▼
+Supabase
+   ├─ Auth ─────────── cria o usuário; um gatilho cria perfil e papel (client/professional)
+   ├─ Postgres ─────── tabelas + RLS + gatilhos + restrições (regras de negócio)
+   ├─ Storage ──────── bucket privado `business-photos` (URLs assinadas)
+   └─ Realtime ─────── mensagens do chat
+Funções de servidor (TanStack Start)
+   └─ operações que precisam de privilégio (excluir conta, gerar URL assinada de foto)
+```
+
+**O que é garantido na interface e o que é garantido no banco.** A interface esconde horários já ocupados e oculta ações indevidas, mas isso é só conveniência. As garantias que importam ficam no banco:
+
+| Regra | Onde é garantida |
+|---|---|
+| Um negócio não pode ter duas reservas confirmadas sobrepostas | Restrição de exclusão `bookings_no_overlap` (migração `0010`); gatilho `check_booking_overlap` dá a mensagem amigável nos casos sequenciais |
+| Preço, duração, nome e status inicial da reserva vêm do serviço cadastrado | Gatilho `bookings_guard` (migração `0011`) |
+| Só o status da reserva pode mudar (`cancelled` por cliente ou profissional; `done` só pelo profissional e só depois do horário) | Gatilho `bookings_guard` |
+| Cada usuário só lê e altera os próprios dados | Políticas RLS em todas as tabelas |
+| Ninguém se dá o papel `admin` | Sem permissão de escrita em `user_roles`; função `set_my_account_type` aceita só `client` e `professional` |
+| A nota (`rating`) do negócio não é editável pelo dono | Gatilho `businesses_guard` |
+
+### Modelo de dados (resumo)
+
+| Tabela | Conteúdo |
+|---|---|
+| `profiles` | nome e telefone do usuário (1:1 com `auth.users`) |
+| `user_roles` | papel do usuário: `client`, `professional` (e `admin`, não atribuível pela interface) |
+| `businesses` | espaço do profissional (um por dono): horário, dias, intervalo, foto, publicado |
+| `services` | serviços do espaço: nome, duração, preço, ativo |
+| `bookings` | reservas: negócio, serviço, cliente, data, hora, duração, preço, status (`confirmed`, `cancelled`, `done`) |
+| `messages` | mensagens entre cliente e negócio, com marca de urgente |
+
+O esquema completo está em [`drizzle/migrations/`](drizzle/migrations/) (`0000` a `0011`).
+
+## Como rodar
+
+Requisitos: Node.js 20.6 ou superior e uma conta no Supabase.
+
+### 1. Instalar e abrir o app
+
+```bash
+npm install
 npm run dev
+```
+
+O app abre em `http://localhost:8080`.
+
+### 2. Configurar o banco
+
+O arquivo `.env` do repositório aponta para o projeto Supabase usado no desenvolvimento e contém apenas a URL e a chave **publishable**, que são públicas por natureza. Para usar o seu próprio projeto:
+
+1. Crie um projeto no Supabase.
+2. No **SQL Editor**, rode as migrações de `drizzle/migrations/` em ordem (`0000` a `0011`).
+3. Crie o bucket privado de fotos (as migrações criam só as políticas):
+   ```sql
+   insert into storage.buckets (id, name, public)
+   values ('business-photos', 'business-photos', false)
+   on conflict (id) do nothing;
+   ```
+4. Em **Project Settings → API**, copie a URL e a chave publishable para `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (e também `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`) no `.env`. Atualize o `project_id` em `supabase/config.toml`.
+5. Para testes, desative **Confirm email** em *Authentication → Sign In / Providers → Email*, para as contas de teste entrarem direto.
+
+Funções que precisam de privilégio de servidor (exclusão de conta e URL assinada de foto) usam `SUPABASE_SERVICE_ROLE_KEY`. Essa chave **não** está no repositório e nunca deve ser comitada; defina-a apenas no ambiente local.
+
+> No plano gratuito, o Supabase pausa projetos sem uso. Se o app não responder, restaure o projeto no painel.
+
+## Testes
+
+### Testes unitários (Vitest)
+
+```bash
+npm test
+```
+
+Resultado da execução de 28/11/2026: **7 arquivos e 30 testes passando** (cálculo de horários livres, conta, fotos do espaço, exclusão de conta, link do mapa, navegação e roteamento).
+
+Esses testes **não** cobrem concorrência de reservas nem permissões do banco. Isso é coberto pelos scripts abaixo.
+
+### Testes de integração contra o banco (`scripts/`)
+
+Exigem duas contas de teste (um cliente e um profissional com negócio publicado e um serviço ativo). As senhas são digitadas no terminal e não são gravadas. As reservas criadas são canceladas no final.
+
+```bash
+# 20 horários x 10 pedidos simultâneos por horário
+node --env-file=.env scripts/concurrency-test.mjs --label teste
+
+# 7 tentativas de abuso + 4 verificações de controle
+node --env-file=.env scripts/rls-test.mjs --label teste
+```
+
+Os resultados são salvos em `results/`. Os números da execução antes e depois das correções estão em [`EVIDENCIAS.md`](EVIDENCIAS.md).
+
+## Limitações conhecidas
+
+- Os scripts de integração são manuais e dependem de credenciais; não rodam em integração contínua.
+- Os testes de concorrência foram executados uma vez, em banco gratuito, com 10 pedidos simultâneos por horário; não representam todas as cargas possíveis.
+- As migrações são aplicadas manualmente no SQL Editor; não há pipeline de migração automática.
+- O empacotamento mobile com Capacitor está configurado, mas não foi validado.
+- Não foram feitos testes de usabilidade com participantes.
+- A interface foi desenhada para largura de celular e aparece como uma coluna estreita em telas grandes.
+
+## Estrutura do repositório
+
+```
+src/routes/          telas (login, busca, página do profissional, agenda, chat, conta, meu espaço)
+src/lib/             regras e utilitários (horários livres, conta, fotos, mapa) e seus testes
+src/integrations/    clientes e middlewares do Supabase
+drizzle/migrations/  esquema e regras do banco (0000 a 0011)
+scripts/             testes de integração: concorrência e permissões
+results/             resultados dos testes (antes e depois das correções)
+EVIDENCIAS.md        evidências de evolução do MVP
 ```
