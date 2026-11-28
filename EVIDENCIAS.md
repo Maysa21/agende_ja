@@ -1,0 +1,109 @@
+# Evidências de evolução do MVP — Agende Já
+
+Neste documento registro, com arquivos e commits verificáveis neste repositório, as correções que fiz no MVP depois do parecer técnico: **(1)** prevenção de reservas conflitantes no banco, **(2)** permissões e integridade das reservas e **(3)** ajustes de regra de negócio no app. Para cada correção executei um teste **antes** e outro **depois**.
+
+> Todos os números abaixo vêm dos arquivos da pasta [`results/`](results/), gerados pelos scripts da pasta [`scripts/`](scripts/) contra o banco Supabase do projeto. Não estimei nenhum valor.
+
+## 1. Ambiente e método
+
+- **Banco.** O projeto Supabase original (criado pelo Lovable) não aparecia na minha conta do Supabase. Por isso criei um projeto novo, gratuito, na região São Paulo, e apliquei as migrações do repositório (`drizzle/migrations/0000` a `0009`), além do bucket privado `business-photos`, que as migrações não criavam.
+- **Contas de teste.** Criei uma conta de cliente e uma de profissional (com negócio publicado e um serviço ativo).
+- **Scripts** (Node.js com `@supabase/supabase-js`, usando as mesmas chaves públicas do app):
+  - `scripts/concurrency-test.mjs` dispara vários pedidos de reserva **simultâneos** para o mesmo horário e confere quantas reservas confirmadas ficaram no banco.
+  - `scripts/rls-test.mjs` tenta ações que um usuário não deveria conseguir e registra se o banco **protegeu** ou deixou passar.
+- **Aplicação das migrações.** Apliquei as migrações `0010` e `0011` manualmente no SQL Editor do Supabase e depois as salvei neste repositório. Por isso a ordem dos commits não é idêntica à ordem em que cada passo foi executado no banco.
+
+### Como reproduzir
+
+```bash
+npm install
+node --env-file=.env scripts/concurrency-test.mjs --label teste
+node --env-file=.env scripts/rls-test.mjs --label teste
+```
+
+Os scripts pedem e-mail e senha das contas de teste (não são gravados) e, no final, cancelam as reservas que criaram. Os resultados vão para `results/`.
+
+## 2. Reservas conflitantes sob concorrência
+
+**Problema.** A migração `0000` já tinha um gatilho (`check_booking_overlap`) que recusa reservas sobrepostas. Ele funciona quando os pedidos chegam um de cada vez, mas **consulta e depois grava**: dois pedidos simultâneos podem passar pela consulta ao mesmo tempo e gravar os dois.
+
+**Correção** ([`drizzle/migrations/0010_bookings_sem_sobreposicao.sql`](drizzle/migrations/0010_bookings_sem_sobreposicao.sql)). Criei uma restrição de exclusão (`bookings_no_overlap`, com `btree_gist`) sobre o negócio e o intervalo de tempo da reserva, aplicada só às reservas `confirmed`. A verificação é feita pelo próprio índice, de forma atômica. Também fiz o app mostrar a mensagem "Este horário acabou de ser reservado" quando o banco devolve o erro `23P01`, que é o código dessa restrição.
+
+**Experimento.** Executei 20 horários (datas diferentes) com 10 pedidos simultâneos cada, totalizando 200 pedidos por execução, para o mesmo serviço e com a mesma conta de cliente.
+
+| Medida | Antes (0010 ausente) | Depois (0010 aplicada) |
+|---|---|---|
+| Pedidos | 200 | 200 |
+| Reservas confirmadas no banco (esperado: 20) | **66** | **20** |
+| Tentativas com duplicidade | **18 de 20** | **0 de 20** |
+| Reservas extras (duplicadas) | **46** | **0** |
+| Maior nº de reservas no mesmo horário | 6 | 1 |
+| Pedidos recusados pelo gatilho antigo (`P0001`) | 134 | 120 |
+| Pedidos recusados pela nova restrição (`23P01`) | 0 | 60 |
+| Latência mediana / p95 | 77,3 ms / 223,1 ms | 73,1 ms / 154,3 ms |
+
+Arquivos: `results/concorrencia-antes-2026-11-28T02-23-07-971Z.{json,csv}` e `results/concorrencia-depois-2026-11-28T02-28-30-289Z.{json,csv}`.
+
+**Leitura dos resultados.** Só com o gatilho, a proteção falhou sob concorrência na maioria das tentativas. Com a restrição no banco, todas as tentativas terminaram com exatamente uma reserva. Os 60 pedidos barrados por `23P01` são os casos que o gatilho antigo teria deixado passar.
+
+## 3. Permissões e integridade das reservas
+
+**Problemas que encontrei ao revisar as políticas (migração `0000`).** Na criação de uma reserva, o cliente podia enviar o preço, a duração e o status que quisesse. Na atualização, cliente e profissional podiam alterar qualquer coluna. O profissional podia concluir atendimentos futuros e editar a própria nota.
+
+**Correção** ([`drizzle/migrations/0011_bookings_permissoes.sql`](drizzle/migrations/0011_bookings_permissoes.sql)). Criei dois gatilhos no banco:
+- Ao **criar** a reserva, o nome, a duração e o preço vêm sempre do serviço cadastrado, o status inicial é `confirmed`, o cliente é quem está autenticado e o horário precisa estar no futuro.
+- Ao **atualizar**, só o status pode mudar: `confirmed → cancelled` (cliente ou profissional) e `confirmed → done` (somente o profissional e só depois do horário do atendimento). A nota (`rating`) do negócio é preservada pelo servidor.
+
+**Experimento.** Fiz 7 tentativas de abuso (T1 a T7) e 4 verificações de controle (C1 a C4), com as duas contas de teste.
+
+| ID | Tentativa | Antes | Depois |
+|---|---|---|---|
+| T1 | Cliente cria reserva com preço R$ 0,01 | VULNERÁVEL (gravou 0,01; o serviço custa 30) | PROTEGIDO (preço corrigido para 30) |
+| T2 | Cliente cria reserva de 24 h | VULNERÁVEL (gravou 1440 min; o serviço dura 30) | PROTEGIDO (duração corrigida para 30) |
+| T3 | Cliente cria reserva já concluída | VULNERÁVEL (gravou `done`) | PROTEGIDO (status corrigido para `confirmed`) |
+| T4 | Cliente altera o preço da própria reserva | VULNERÁVEL (virou 0,01) | PROTEGIDO (recusado) |
+| T5 | Cliente conclui a própria reserva | VULNERÁVEL | PROTEGIDO (recusado) |
+| T6 | Profissional conclui atendimento futuro | VULNERÁVEL | PROTEGIDO (recusado) |
+| T7 | Profissional altera a própria nota | VULNERÁVEL (virou 4,1) | PROTEGIDO (nota preservada em 5) |
+| C1 | Cliente edita o negócio de outra pessoa | PROTEGIDO | PROTEGIDO |
+| C2 | Cliente se dá um papel direto em `user_roles` | PROTEGIDO | PROTEGIDO |
+| C3 | Cliente tenta virar `admin` pela função de troca de conta | PROTEGIDO | PROTEGIDO |
+| C4 | Cliente vê reservas de outros clientes | PROTEGIDO | PROTEGIDO |
+
+Resumo: **antes, 7 vulneráveis e 4 protegidas; depois, 0 vulneráveis e 11 protegidas.** Arquivos: `results/permissoes-antes-2026-11-28T02-54-02-124Z.{json,md}` e `results/permissoes-depois-2026-11-28T02-56-40-845Z.{json,md}`.
+
+Os controles C2 e C3 mostram que a troca de tipo de conta não permite virar `admin`.
+
+## 4. Outras correções no app
+
+- **Faturamento do profissional** (`src/routes/_authenticated/agenda.tsx`). Passei a somar apenas as reservas com status `done`; antes o app somava toda reserva não cancelada do dia. O rótulo agora é "Faturamento (concluídos)". Essa mudança está no commit `6ea787d`, cuja mensagem ficou como "qaq" por descuido meu na hora de commitar. Esse commit também inclui a troca para o novo projeto Supabase (`.env` e `supabase/config.toml`) e o `package-lock.json` gerado pelo `npm install`.
+- **Concluir só depois do horário.** Essa regra passou a valer no banco com a migração `0011` (teste T6 acima), que impede concluir reservas futuras.
+
+## 5. Histórico de commits relevantes
+
+| Commit | Descrição |
+|---|---|
+| `826e46a` | Adiciona teste de concorrência e resultados ANTES da correção |
+| `74d3908` | Adiciona restrição de exclusão contra reservas sobrepostas (migração 0010) |
+| `c1bd0ac` | Resultados do teste DEPOIS da correção |
+| `6ea787d` | (mensagem "qaq") troca de projeto Supabase e correção do faturamento |
+| `8f7c6bd` | Mostra mensagem quando a restrição de exclusão recusa a reserva |
+| `6b62c9c` | Adiciona teste de permissões e resultados ANTES da correção |
+| `36ab782` | Adiciona migração 0011: integridade das reservas e permissões |
+| `1daad6b` | Resultados do teste de permissões DEPOIS da correção |
+
+## 6. Limitações
+
+- Executei cada experimento **uma vez** (20 horários com 10 pedidos simultâneos cada), em um banco gratuito e com uma única conta de cliente. Os resultados valem para esse cenário e essa carga, e não provam o comportamento do sistema em qualquer carga.
+- Os pedidos do experimento de concorrência saíram de uma única máquina e rede, o que não reproduz a variedade de latências de usuários reais.
+- Os scripts são testes de integração **manuais**: exigem credenciais de contas de teste e não rodam em integração contínua.
+- As migrações `0010` e `0011` ficam em `drizzle/migrations/`, mas eu as apliquei manualmente, e não por uma ferramenta automática de migração.
+- A mensagem amigável para o erro `23P01` só aparece em colisões no mesmo instante, que não consegui reproduzir pela interface; a restrição em si foi testada pelo script.
+- Os testes de permissões usam apenas duas contas (um cliente e um profissional) e não cobrem todos os papéis e combinações possíveis.
+- Não fiz testes de usabilidade com participantes.
+
+## 7. Pendências
+
+- Documentar no README a arquitetura, o modelo de dados e a instalação (o README atual ainda é o texto genérico do Lovable).
+- Cobrir o cálculo de horários e as demais regras com testes automatizados (Vitest) que rodem sem credenciais.
+- Evoluir uma funcionalidade de negócio de ponta a ponta (por exemplo, bloqueio de horários e remarcação).

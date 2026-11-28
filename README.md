@@ -2,9 +2,6 @@
 
 Aplicativo web/mobile de agendamento de serviços para profissionais autônomos e pequenos estabelecimentos. O profissional cadastra seu espaço, seus serviços e seus horários de atendimento; o cliente procura um profissional, escolhe um serviço e reserva um horário livre. Cliente e profissional também podem trocar mensagens, inclusive marcadas como urgentes.
 
-**Projeto Integrador — Análise e Desenvolvimento de Sistemas (UNAMA)**
-Autora: Maysa da Silva Leite Barros
-
 > **Evidências de evolução do MVP:** veja [`EVIDENCIAS.md`](EVIDENCIAS.md). Ele reúne os testes executados antes e depois de cada correção (concorrência de reservas e permissões), com os resultados em [`results/`](results/) e os commits correspondentes.
 
 ## Como o projeto foi feito
