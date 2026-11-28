@@ -47,7 +47,7 @@ function AgendaPage() {
 
   const today = isoDate(new Date());
   const list = data.filter((b) => (tab === "next" ? b.date >= today && b.status === "confirmed" : b.date < today || b.status !== "confirmed"));
-  const revenue = data.filter((b) => b.status !== "cancelled" && b.date === today).reduce((s, b) => s + Number(b.price), 0);
+  const revenue = data.filter((b) => b.status === "done").reduce((s, b) => s + Number(b.price), 0);
 
   const setStatus = async (id: string, status: "cancelled" | "done") => {
     const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
@@ -63,7 +63,7 @@ function AgendaPage() {
         <div className="mt-6 grid grid-cols-2 gap-3">
           <Stat label="Hoje" value={String(data.filter((b) => b.date === today && b.status === "confirmed").length)} />
           <Stat label="Próximos" value={String(data.filter((b) => b.date >= today && b.status === "confirmed").length)} />
-          <Stat label="Faturamento hoje" value={brl(revenue)} />
+          <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
         </div>
       )}
       <div className="mt-8 inline-flex rounded-full bg-muted p-1">
