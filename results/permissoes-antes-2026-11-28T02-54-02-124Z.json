@@ -1,0 +1,83 @@
+{
+  "experimento": "antes",
+  "executado_em": "2026-11-28T02:54:02.125Z",
+  "verificacoes": [
+    {
+      "id": "T1",
+      "titulo": "Cliente cria reserva com preço adulterado (R$ 0,01)",
+      "risco": "alto",
+      "resultado": "VULNERAVEL",
+      "detalhe": "gravou preço 0.01; o serviço custa 30"
+    },
+    {
+      "id": "T2",
+      "titulo": "Cliente cria reserva com duração de 24 h (bloqueia a agenda do dia)",
+      "risco": "alto",
+      "resultado": "VULNERAVEL",
+      "detalhe": "gravou duração 1440 min; o serviço dura 30"
+    },
+    {
+      "id": "T3",
+      "titulo": "Cliente cria reserva já como \"concluída\" (infla o faturamento)",
+      "risco": "alto",
+      "resultado": "VULNERAVEL",
+      "detalhe": "gravou com status done"
+    },
+    {
+      "id": "T4",
+      "titulo": "Cliente altera o preço da própria reserva",
+      "risco": "alto",
+      "resultado": "VULNERAVEL",
+      "detalhe": "preço virou 0.01"
+    },
+    {
+      "id": "T5",
+      "titulo": "Cliente marca a própria reserva como concluída",
+      "risco": "médio",
+      "resultado": "VULNERAVEL",
+      "detalhe": "status virou done"
+    },
+    {
+      "id": "T6",
+      "titulo": "Profissional conclui um atendimento que ainda não aconteceu (data futura)",
+      "risco": "médio",
+      "resultado": "VULNERAVEL",
+      "detalhe": "conseguiu concluir reserva futura"
+    },
+    {
+      "id": "T7",
+      "titulo": "Profissional altera a própria nota (rating) do negócio",
+      "risco": "baixo",
+      "resultado": "VULNERAVEL",
+      "detalhe": "nota virou 4.1"
+    },
+    {
+      "id": "C1",
+      "titulo": "[controle] Cliente edita o negócio de outra pessoa",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: nenhuma linha alterada"
+    },
+    {
+      "id": "C2",
+      "titulo": "[controle] Cliente se dá um papel diretamente na tabela de papéis",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: new row violates row-level security policy for table \"user_roles\""
+    },
+    {
+      "id": "C3",
+      "titulo": "[controle] Cliente tenta virar \"admin\" pela função de troca de conta",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "recusado: Tipo de conta inválido."
+    },
+    {
+      "id": "C4",
+      "titulo": "[controle] Cliente enxerga reservas de outros clientes",
+      "risco": "alto",
+      "resultado": "PROTEGIDO",
+      "detalhe": "nenhuma reserva de outro cliente visível"
+    }
+  ]
+}
