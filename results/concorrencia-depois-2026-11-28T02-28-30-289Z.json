@@ -1,0 +1,183 @@
+{
+  "summary": {
+    "experimento": "depois",
+    "executado_em": "2026-11-28T02:28:30.288Z",
+    "tentativas": 20,
+    "pedidos_simultaneos_por_tentativa": 10,
+    "total_de_pedidos": 200,
+    "tentativas_com_duplicidade": 0,
+    "reservas_duplicadas_extras": 0,
+    "tentativas_sem_nenhuma_reserva": 0,
+    "latencia_ms": {
+      "mediana": 73.1,
+      "p95": 154.3,
+      "maxima": 267.7
+    },
+    "erros_recebidos": {
+      "P0001: Este horário acabou de ser reservado. Escolha outro.": 120,
+      "23P01: conflicting key value violates exclusion constraint \"bookings_no_overlap\"": 60
+    }
+  },
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "data": "2027-01-26",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 2,
+      "data": "2027-01-27",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 3,
+      "data": "2027-01-28",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 4,
+      "data": "2027-01-29",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 5,
+      "data": "2027-01-30",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 6,
+      "data": "2027-01-31",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 7,
+      "data": "2027-02-01",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 8,
+      "data": "2027-02-02",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 9,
+      "data": "2027-02-03",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 10,
+      "data": "2027-02-04",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 11,
+      "data": "2027-02-05",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 12,
+      "data": "2027-02-06",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 13,
+      "data": "2027-02-07",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 14,
+      "data": "2027-02-08",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 15,
+      "data": "2027-02-09",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 16,
+      "data": "2027-02-10",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 17,
+      "data": "2027-02-11",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 18,
+      "data": "2027-02-12",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 19,
+      "data": "2027-02-13",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    },
+    {
+      "tentativa": 20,
+      "data": "2027-02-14",
+      "aceitas_pela_api": 1,
+      "recusadas": 9,
+      "confirmadas_no_banco": 1,
+      "duplicidade": false
+    }
+  ]
+}
