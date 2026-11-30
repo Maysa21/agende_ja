@@ -2,6 +2,10 @@
 
 Aplicativo web/mobile de agendamento de serviços para profissionais autônomos e pequenos estabelecimentos. O profissional cadastra seu espaço, seus serviços e seus horários de atendimento; o cliente procura um profissional, escolhe um serviço e reserva um horário livre. Cliente e profissional também podem trocar mensagens, inclusive marcadas como urgentes.
 
+**Aplicação publicada:** https://agende-ja-gules.vercel.app
+
+> No plano gratuito, o Supabase pausa projetos sem uso. Se o app não responder, o banco pode estar pausado e precisa ser restaurado no painel do Supabase.
+
 > **Evidências de evolução do MVP:** veja [`EVIDENCIAS.md`](EVIDENCIAS.md). Ele reúne os testes executados antes e depois de cada correção (concorrência de reservas e permissões), com os resultados em [`results/`](results/) e os commits correspondentes.
 
 ## Como o projeto foi feito
@@ -22,6 +26,7 @@ A primeira versão foi gerada no Lovable. A evolução posterior (correções no
 |---|---|
 | Interface | React 19, TypeScript, TanStack Start e Router, TanStack Query, Tailwind CSS 4, componentes Radix/shadcn |
 | Backend | Supabase: Auth, Postgres, Storage e Realtime |
+| Hospedagem | Vercel (aplicação) e Supabase (banco) |
 | Testes | Vitest (unitários) e dois scripts de integração em `scripts/` |
 | Mobile | Configuração do Capacitor (Android) em `capacitor.config.ts` e `mobile/`; não foi validada nesta etapa |
 
@@ -94,7 +99,9 @@ O arquivo `.env` do repositório aponta para o projeto Supabase usado no desenvo
 
 Funções que precisam de privilégio de servidor (exclusão de conta e URL assinada de foto) usam `SUPABASE_SERVICE_ROLE_KEY`. Essa chave **não** está no repositório e nunca deve ser comitada; defina-a apenas no ambiente local.
 
-> No plano gratuito, o Supabase pausa projetos sem uso. Se o app não responder, restaure o projeto no painel.
+### 3. Publicação
+
+A aplicação publicada na Vercel está ligada a este repositório (branch `main`): cada `git push` gera uma nova versão automaticamente. As variáveis `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` estão configuradas no painel da Vercel. A chave `SUPABASE_SERVICE_ROLE_KEY` não está configurada na publicação; por isso, na versão publicada, exclusão de conta e URL assinada de foto podem não funcionar.
 
 ## Testes
 
@@ -127,6 +134,7 @@ Os resultados são salvos em `results/`. Os números da execução antes e depoi
 - Os scripts de integração são manuais e dependem de credenciais; não rodam em integração contínua.
 - Os testes de concorrência foram executados uma vez, em banco gratuito, com 10 pedidos simultâneos por horário; não representam todas as cargas possíveis.
 - As migrações são aplicadas manualmente no SQL Editor; não há pipeline de migração automática.
+- O banco está no plano gratuito do Supabase e pode ser pausado por inatividade.
 - O empacotamento mobile com Capacitor está configurado, mas não foi validado.
 - Não foram feitos testes de usabilidade com participantes.
 - A interface foi desenhada para largura de celular e aparece como uma coluna estreita em telas grandes.
