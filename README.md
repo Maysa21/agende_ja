@@ -15,7 +15,7 @@ A primeira versão foi gerada no Lovable. A evolução posterior (correções no
 ## Funcionalidades
 
 - Cadastro e login com e-mail e senha, com dois perfis: **cliente** e **profissional** (troca de tipo de conta em "Minha conta").
-- **Profissional:** cadastro do espaço (nome, categoria, endereço, horário de funcionamento, dias de atendimento, foto e link do Google Maps), cadastro de serviços (nome, duração, preço), agenda com reservas, cancelamento e conclusão de atendimentos, faturamento dos atendimentos concluídos.
+- **Profissional:** cadastro do espaço (nome, categoria, endereço, horário de funcionamento, dias de atendimento, foto e link do Google Maps), cadastro de serviços (nome, duração, preço), agenda com reservas, cancelamento e conclusão de atendimentos, faturamento dos atendimentos concluídos e **bloqueio de horários** (folgas, almoço, compromissos), que somem da lista de horários livres do cliente.
 - **Cliente:** busca de profissionais, escolha de serviço, data e horário livre, reserva, acompanhamento e cancelamento.
 - **Chat** entre cliente e profissional, com mensagens marcadas como urgentes (sem garantia de atendimento emergencial).
 - Exclusão da própria conta, com limpeza dos dados associados.
@@ -27,7 +27,7 @@ A primeira versão foi gerada no Lovable. A evolução posterior (correções no
 | Interface | React 19, TypeScript, TanStack Start e Router, TanStack Query, Tailwind CSS 4, componentes Radix/shadcn |
 | Backend | Supabase: Auth, Postgres, Storage e Realtime |
 | Hospedagem | Vercel (aplicação) e Supabase (banco) |
-| Testes | Vitest (unitários) e dois scripts de integração em `scripts/` |
+| Testes | Vitest (unitários) e três scripts de integração em `scripts/` |
 | Mobile | Configuração do Capacitor (Android) em `capacitor.config.ts` e `mobile/`; não foi validada nesta etapa |
 
 ## Arquitetura
@@ -55,6 +55,7 @@ Funções de servidor (TanStack Start)
 | Cada usuário só lê e altera os próprios dados | Políticas RLS em todas as tabelas |
 | Ninguém se dá o papel `admin` | Sem permissão de escrita em `user_roles`; função `set_my_account_type` aceita só `client` e `professional` |
 | A nota (`rating`) do negócio não é editável pelo dono | Gatilho `businesses_guard` |
+| Só o dono do negócio cria e apaga bloqueios de horário; não se bloqueia horário que já tem reserva, nem se reserva horário bloqueado | RLS e gatilhos de `time_blocks` e `bookings` (migração `0012`) |
 
 ### Modelo de dados (resumo)
 
@@ -66,8 +67,9 @@ Funções de servidor (TanStack Start)
 | `services` | serviços do espaço: nome, duração, preço, ativo |
 | `bookings` | reservas: negócio, serviço, cliente, data, hora, duração, preço, status (`confirmed`, `cancelled`, `done`) |
 | `messages` | mensagens entre cliente e negócio, com marca de urgente |
+| `time_blocks` | bloqueios de horário do profissional: negócio, data, início, fim e motivo |
 
-O esquema completo está em [`drizzle/migrations/`](drizzle/migrations/) (`0000` a `0011`).
+O esquema completo está em [`drizzle/migrations/`](drizzle/migrations/) (`0000` a `0012`).
 
 ## Como rodar
 
@@ -87,7 +89,7 @@ O app abre em `http://localhost:8080`.
 O arquivo `.env` do repositório aponta para o projeto Supabase usado no desenvolvimento e contém apenas a URL e a chave **publishable**, que são públicas por natureza. Para usar o seu próprio projeto:
 
 1. Crie um projeto no Supabase.
-2. No **SQL Editor**, rode as migrações de `drizzle/migrations/` em ordem (`0000` a `0011`).
+2. No **SQL Editor**, rode as migrações de `drizzle/migrations/` em ordem (`0000` a `0012`).
 3. Crie o bucket privado de fotos (as migrações criam só as políticas):
    ```sql
    insert into storage.buckets (id, name, public)
@@ -111,9 +113,9 @@ A aplicação publicada na Vercel está ligada a este repositório (branch `main
 npm test
 ```
 
-Resultado da execução de 28/11/2026: **7 arquivos e 30 testes passando** (cálculo de horários livres, conta, fotos do espaço, exclusão de conta, link do mapa, navegação e roteamento).
+Resultado da execução de 30/11/2026: **9 arquivos e 53 testes passando**. Cobrem o cálculo de horários livres (incluindo horários ocupados e bloqueados, limites do expediente, horário atual e entradas inválidas), conta, fotos do espaço, exclusão de conta, link do mapa, navegação e roteamento. Também há testes que conferem se as regras importantes continuam escritas nas migrações (`src/lib/migrations.test.ts`).
 
-Esses testes **não** cobrem concorrência de reservas nem permissões do banco. Isso é coberto pelos scripts abaixo.
+Esses testes rodam sem banco e sem senha. Eles **não** provam o comportamento do banco sob concorrência nem as permissões; isso é coberto pelos scripts abaixo.
 
 ### Testes de integração contra o banco (`scripts/`)
 
@@ -125,6 +127,9 @@ node --env-file=.env scripts/concurrency-test.mjs --label teste
 
 # 7 tentativas de abuso + 4 verificações de controle
 node --env-file=.env scripts/rls-test.mjs --label teste
+
+# 8 verificações das regras do bloqueio de horários
+node --env-file=.env scripts/blocks-test.mjs --label teste
 ```
 
 Os resultados são salvos em `results/`. Os números da execução antes e depois das correções estão em [`EVIDENCIAS.md`](EVIDENCIAS.md).
@@ -135,6 +140,7 @@ Os resultados são salvos em `results/`. Os números da execução antes e depoi
 - Os testes de concorrência foram executados uma vez, em banco gratuito, com 10 pedidos simultâneos por horário; não representam todas as cargas possíveis.
 - As migrações são aplicadas manualmente no SQL Editor; não há pipeline de migração automática.
 - O banco está no plano gratuito do Supabase e pode ser pausado por inatividade.
+- O bloqueio de horários é por data e intervalo (não há bloqueio recorrente), e não há remarcação de reservas: o cliente cancela e reserva de novo.
 - O empacotamento mobile com Capacitor está configurado, mas não foi validado.
 - Não foram feitos testes de usabilidade com participantes.
 - A interface foi desenhada para largura de celular e aparece como uma coluna estreita em telas grandes.
@@ -145,8 +151,8 @@ Os resultados são salvos em `results/`. Os números da execução antes e depoi
 src/routes/          telas (login, busca, página do profissional, agenda, chat, conta, meu espaço)
 src/lib/             regras e utilitários (horários livres, conta, fotos, mapa) e seus testes
 src/integrations/    clientes e middlewares do Supabase
-drizzle/migrations/  esquema e regras do banco (0000 a 0011)
-scripts/             testes de integração: concorrência e permissões
+drizzle/migrations/  esquema e regras do banco (0000 a 0012)
+scripts/             testes de integração: concorrência, permissões e bloqueio de horários
 results/             resultados dos testes (antes e depois das correções)
 EVIDENCIAS.md        evidências de evolução do MVP
 ```
