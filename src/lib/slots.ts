@@ -24,6 +24,7 @@ export function availableSlots(opts: {
   busy: Busy[];
   nowMinutes?: number | null;
 }): string[] {
+    if (!(opts.interval > 0) || !(opts.duration > 0)) return [];
   const open = toMin(opts.opensAt);
   const close = toMin(opts.closesAt);
   const busy = opts.busy.map((b) => [toMin(b.start_time), toMin(b.start_time) + b.duration] as const);
