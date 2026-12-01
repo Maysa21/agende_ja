@@ -1,0 +1,63 @@
+{
+  "experimento": "depois",
+  "executado_em": "2026-12-01T00:52:14.934Z",
+  "data_usada": "2027-02-28",
+  "resultados": [
+    {
+      "id": "B1",
+      "descricao": "Profissional bloqueia 10:00–11:00",
+      "esperado": "aceito",
+      "resultado": "OK",
+      "detalhe": ""
+    },
+    {
+      "id": "B2",
+      "descricao": "Cliente vê 10:00 (60 min) como ocupado",
+      "esperado": "ocupado",
+      "resultado": "OK",
+      "detalhe": ""
+    },
+    {
+      "id": "B3",
+      "descricao": "Cliente tenta reservar 10:00 (dentro do bloqueio)",
+      "esperado": "recusado",
+      "resultado": "OK",
+      "detalhe": "Este horário não está disponível (bloqueado pelo profissional)."
+    },
+    {
+      "id": "B4",
+      "descricao": "Cliente tenta reservar 09:45 (serviço invade o bloqueio)",
+      "esperado": "recusado",
+      "resultado": "OK",
+      "detalhe": "Este horário não está disponível (bloqueado pelo profissional)."
+    },
+    {
+      "id": "B5",
+      "descricao": "Controle: cliente reserva 11:00 (logo depois do bloqueio)",
+      "esperado": "aceito",
+      "resultado": "OK",
+      "detalhe": ""
+    },
+    {
+      "id": "B6",
+      "descricao": "Cliente tenta criar bloqueio no negócio",
+      "esperado": "recusado",
+      "resultado": "OK",
+      "detalhe": "new row violates row-level security policy for table \"time_blocks\""
+    },
+    {
+      "id": "B7",
+      "descricao": "Profissional tenta bloquear 11:00–11:30, onde há reserva",
+      "esperado": "recusado",
+      "resultado": "OK",
+      "detalhe": "Já existe uma reserva confirmada nesse intervalo. Cancele a reserva antes de bloquear."
+    },
+    {
+      "id": "B8",
+      "descricao": "Profissional tenta bloqueio com fim antes do início",
+      "esperado": "recusado",
+      "resultado": "OK",
+      "detalhe": "new row for relation \"time_blocks\" violates check constraint \"time_blocks_fim_depois_do_inicio\""
+    }
+  ]
+}
