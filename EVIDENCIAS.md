@@ -1,17 +1,21 @@
 # Evidências de evolução do MVP — Agende Já
 
-Neste documento registro, com arquivos e commits verificáveis neste repositório, as correções que fiz no MVP depois do parecer técnico: **(1)** prevenção de reservas conflitantes no banco, **(2)** permissões e integridade das reservas e **(3)** ajustes de regra de negócio no app. Para cada correção executei um teste **antes** e outro **depois**.
+Neste documento registro, com arquivos e commits verificáveis neste repositório, as correções e a melhoria que fiz no MVP depois do parecer técnico: **(1)** prevenção de reservas conflitantes no banco, **(2)** permissões e integridade das reservas, **(3)** uma melhoria de negócio de ponta a ponta (bloqueio de horários pelo profissional) e **(4)** ajustes de regra de negócio no app. Para as correções (1) e (2) executei um teste **antes** e outro **depois**; para a funcionalidade nova (3), que não existia antes, executei um teste do comportamento esperado.
 
 > Todos os números abaixo vêm dos arquivos da pasta [`results/`](results/), gerados pelos scripts da pasta [`scripts/`](scripts/) contra o banco Supabase do projeto. Não estimei nenhum valor.
 
+**Aplicação publicada:** https://agende-ja-gules.vercel.app
+
 ## 1. Ambiente e método
 
-- **Banco.** O projeto Supabase original (criado pelo Lovable) não aparecia na minha conta do Supabase. Por isso criei um projeto novo, gratuito, na região São Paulo, e apliquei as migrações do repositório (`drizzle/migrations/0000` a `0009`), além do bucket privado `business-photos`, que as migrações não criavam.
+- **Banco.** O projeto Supabase original (criado pelo Lovable) não aparecia na minha conta do Supabase. Por isso criei um projeto novo, gratuito, na região São Paulo, e apliquei as migrações do repositório (`drizzle/migrations/0000` a `0009`), além do bucket privado `business-photos`, que as migrações não criavam. As migrações seguintes (`0010`, `0011` e `0012`) foram criadas durante a evolução do MVP.
 - **Contas de teste.** Criei uma conta de cliente e uma de profissional (com negócio publicado e um serviço ativo).
 - **Scripts** (Node.js com `@supabase/supabase-js`, usando as mesmas chaves públicas do app):
   - `scripts/concurrency-test.mjs` dispara vários pedidos de reserva **simultâneos** para o mesmo horário e confere quantas reservas confirmadas ficaram no banco.
   - `scripts/rls-test.mjs` tenta ações que um usuário não deveria conseguir e registra se o banco **protegeu** ou deixou passar.
-- **Aplicação das migrações.** Apliquei as migrações `0010` e `0011` manualmente no SQL Editor do Supabase e depois as salvei neste repositório. Por isso a ordem dos commits não é idêntica à ordem em que cada passo foi executado no banco.
+  - `scripts/blocks-test.mjs` testa, direto no banco, as regras do bloqueio de horários.
+- **Aplicação das migrações.** Apliquei as migrações `0010`, `0011` e `0012` manualmente no SQL Editor do Supabase e depois as salvei neste repositório. Por isso a ordem dos commits não é idêntica à ordem em que cada passo foi executado no banco.
+- **Publicação.** A aplicação foi publicada na Vercel, ligada à branch `main` deste repositório.
 
 ### Como reproduzir
 
@@ -19,9 +23,10 @@ Neste documento registro, com arquivos e commits verificáveis neste repositóri
 npm install
 node --env-file=.env scripts/concurrency-test.mjs --label teste
 node --env-file=.env scripts/rls-test.mjs --label teste
+node --env-file=.env scripts/blocks-test.mjs --label teste
 ```
 
-Os scripts pedem e-mail e senha das contas de teste (não são gravados) e, no final, cancelam as reservas que criaram. Os resultados vão para `results/`.
+Os scripts pedem e-mail e senha das contas de teste (não são gravados) e, no final, cancelam ou removem o que criaram. Os resultados vão para `results/`.
 
 ## 2. Reservas conflitantes sob concorrência
 
@@ -74,12 +79,39 @@ Resumo: **antes, 7 vulneráveis e 4 protegidas; depois, 0 vulneráveis e 11 prot
 
 Os controles C2 e C3 mostram que a troca de tipo de conta não permite virar `admin`.
 
-## 4. Outras correções no app
+## 4. Melhoria de negócio: bloqueio de horários
+
+**O que é.** O profissional pode marcar intervalos em que não atende (folga, almoço, compromisso). Nesses horários, o cliente não consegue reservar. Antes, o app não tinha como o profissional fechar a agenda em um horário específico.
+
+**O que foi feito, de ponta a ponta:**
+- **Banco** ([`drizzle/migrations/0012_bloqueio_de_horarios.sql`](drizzle/migrations/0012_bloqueio_de_horarios.sql)): tabela `time_blocks` (negócio, data, início, fim, motivo) com RLS, em que só o dono do negócio cria, vê e apaga os bloqueios do próprio negócio; restrição para o fim ser depois do início; gatilho que impede bloquear um intervalo que já tem reserva confirmada; gatilho que impede reservar um horário que encosta em um bloqueio; e a função `get_busy_slots` passou a devolver também os intervalos bloqueados.
+- **Tela** (`src/components/TimeBlocks.tsx`, exibido em `src/routes/_authenticated/agenda.tsx` só para o profissional): formulário de dia, horário inicial e final e motivo, com a lista dos bloqueios futuros e botão para remover.
+- **Cliente:** os horários bloqueados somem da lista de horários disponíveis, porque o cálculo de horários livres já considerava os intervalos ocupados e a função do banco agora inclui os bloqueios.
+
+**Verificação na tela.** Bloqueei 10:00–12:00 de um dia futuro como profissional. Na conta de cliente, a lista de horários desse dia mostrou 09:00, 09:30, 12:00, 12:30 e seguintes; os horários 10:00, 10:30, 11:00 e 11:30 não apareceram.
+
+**Verificação no banco** (`scripts/blocks-test.mjs`, executado em 30/11/2026, com uma data 90 dias à frente e as duas contas de teste). O script tenta as ações direto no banco, sem passar pela tela:
+
+| ID | Verificação | Esperado | Resultado |
+|---|---|---|---|
+| B1 | Profissional bloqueia 10:00–11:00 | aceito | OK |
+| B2 | Cliente vê 10:00 (60 min) como ocupado | ocupado | OK |
+| B3 | Cliente tenta reservar 10:00 (dentro do bloqueio) | recusado | OK |
+| B4 | Cliente tenta reservar 09:45 (serviço de 30 min invade o bloqueio) | recusado | OK |
+| B5 | Controle: cliente reserva 11:00 (logo depois do bloqueio) | aceito | OK |
+| B6 | Cliente tenta criar bloqueio no negócio | recusado | OK |
+| B7 | Profissional tenta bloquear 11:00–11:30, onde há reserva | recusado | OK |
+| B8 | Profissional tenta bloqueio com fim antes do início | recusado | OK |
+
+Resumo: **8 de 8 verificações OK.** Arquivos: `results/bloqueio-depois-2026-12-01T00-52-14-933Z.{json,md}` (o horário do nome do arquivo está em UTC). No final, o script remove os bloqueios e cancela a reserva de teste.
+
+## 5. Outras correções no app
 
 - **Faturamento do profissional** (`src/routes/_authenticated/agenda.tsx`). Passei a somar apenas as reservas com status `done`; antes o app somava toda reserva não cancelada do dia. O rótulo agora é "Faturamento (concluídos)". Essa mudança está no commit `6ea787d`, cuja mensagem ficou como "qaq" por descuido meu na hora de commitar. Esse commit também inclui a troca para o novo projeto Supabase (`.env` e `supabase/config.toml`) e o `package-lock.json` gerado pelo `npm install`.
 - **Concluir só depois do horário.** Essa regra passou a valer no banco com a migração `0011` (teste T6 acima), que impede concluir reservas futuras.
+- **Aplicação publicada.** Publiquei o app na Vercel (https://agende-ja-gules.vercel.app), com as variáveis do Supabase configuradas no painel da Vercel.
 
-## 5. Histórico de commits relevantes
+## 6. Histórico de commits relevantes
 
 | Commit | Descrição |
 |---|---|
@@ -92,18 +124,22 @@ Os controles C2 e C3 mostram que a troca de tipo de conta não permite virar `ad
 | `36ab782` | Adiciona migração 0011: integridade das reservas e permissões |
 | `1daad6b` | Resultados do teste de permissões DEPOIS da correção |
 
-## 6. Limitações
+Os commits do bloqueio de horários (migração `0012`, tela, teste e resultados) e da publicação (link no README) estão no histórico do repositório, depois destes.
 
-- Executei cada experimento **uma vez** (20 horários com 10 pedidos simultâneos cada), em um banco gratuito e com uma única conta de cliente. Os resultados valem para esse cenário e essa carga, e não provam o comportamento do sistema em qualquer carga.
-- Os pedidos do experimento de concorrência saíram de uma única máquina e rede, o que não reproduz a variedade de latências de usuários reais.
+## 7. Limitações
+
+- Executei cada experimento **uma vez**, em um banco gratuito e com contas de teste (uma de cliente e uma de profissional). Os resultados valem para esse cenário e essa carga, e não provam o comportamento do sistema em qualquer carga.
+- No teste de concorrência, os 200 pedidos saíram de uma única máquina e rede, o que não reproduz a variedade de latências de usuários reais.
 - Os scripts são testes de integração **manuais**: exigem credenciais de contas de teste e não rodam em integração contínua.
-- As migrações `0010` e `0011` ficam em `drizzle/migrations/`, mas eu as apliquei manualmente, e não por uma ferramenta automática de migração.
+- As migrações `0010`, `0011` e `0012` ficam em `drizzle/migrations/`, mas eu as apliquei manualmente, e não por uma ferramenta automática de migração.
 - A mensagem amigável para o erro `23P01` só aparece em colisões no mesmo instante, que não consegui reproduzir pela interface; a restrição em si foi testada pelo script.
-- Os testes de permissões usam apenas duas contas (um cliente e um profissional) e não cobrem todos os papéis e combinações possíveis.
+- O bloqueio de horários é por data e intervalo; **não há bloqueio recorrente** (por exemplo, "todo dia das 12h às 13h"). Além disso, a conferência entre bloqueio e reserva é feita por gatilhos que consultam antes de gravar; eu não testei o caso de um bloqueio e uma reserva chegarem exatamente ao mesmo tempo, que é o mesmo tipo de corrida que a restrição de exclusão resolveu para reservas entre si.
+- Não implementei remarcação de reservas: o cliente cancela e reserva de novo.
+- Os testes de permissões e de bloqueio usam apenas duas contas e não cobrem todos os papéis e combinações possíveis.
 - Não fiz testes de usabilidade com participantes.
 
-## 7. Pendências
+## 8. Pendências
 
-- Documentar no README a arquitetura, o modelo de dados e a instalação (o README atual ainda é o texto genérico do Lovable).
 - Cobrir o cálculo de horários e as demais regras com testes automatizados (Vitest) que rodem sem credenciais.
-- Evoluir uma funcionalidade de negócio de ponta a ponta (por exemplo, bloqueio de horários e remarcação).
+- Revisar estados de carregamento, erro de rede e falta de horários, além de acessibilidade (contraste, rótulos, teclado).
+- Deixar claro na tela de mensagem urgente para quem ela vai, sem prometer atendimento de emergência.
