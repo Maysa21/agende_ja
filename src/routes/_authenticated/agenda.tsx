@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { brl, isoDate } from "@/lib/slots";
 import { cn } from "@/lib/utils";
+import { TimeBlocks } from "@/components/TimeBlocks";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
   head: () => ({
@@ -66,6 +67,7 @@ function AgendaPage() {
           <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
         </div>
       )}
+      {isPro && <TimeBlocks />}
       <div className="mt-8 inline-flex rounded-full bg-muted p-1">
         {(["next", "past"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-5 py-2 text-sm font-semibold", tab === t ? "bg-card shadow-soft" : "text-muted-foreground")}>
