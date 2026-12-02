@@ -17,7 +17,7 @@ A primeira versão foi gerada no Lovable. A evolução posterior (correções no
 - Cadastro e login com e-mail e senha, com dois perfis: **cliente** e **profissional** (troca de tipo de conta em "Minha conta").
 - **Profissional:** cadastro do espaço (nome, categoria, endereço, horário de funcionamento, dias de atendimento, foto e link do Google Maps), cadastro de serviços (nome, duração, preço), agenda com reservas, cancelamento e conclusão de atendimentos, faturamento dos atendimentos concluídos e **bloqueio de horários** (folgas, almoço, compromissos), que somem da lista de horários livres do cliente.
 - **Cliente:** busca de profissionais, escolha de serviço, data e horário livre, reserva, acompanhamento e cancelamento.
-- **Chat** entre cliente e profissional, com mensagens marcadas como urgentes (sem garantia de atendimento emergencial).
+- **Chat** entre cliente e profissional: primeiro a lista de conversas, depois a conversa. O cliente pode marcar uma mensagem como **urgente** (com confirmação antes de enviar); a tela avisa que isso **não garante atendimento imediato** e orienta ligar 192 (SAMU) ou 190 em caso de emergência.
 - Exclusão da própria conta, com limpeza dos dados associados.
 
 ## Tecnologias
