@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { brl, isoDate } from "@/lib/slots";
 import { cn } from "@/lib/utils";
 import { TimeBlocks } from "@/components/TimeBlocks";
+import { LoadError } from "@/components/LoadError";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
   head: () => ({
@@ -30,7 +31,7 @@ function AgendaPage() {
   const [tab, setTab] = useState<"next" | "past">("next");
   const isPro = role === "professional";
 
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isPending, isError, fetchStatus, refetch } = useQuery({
     queryKey: ["bookings", user?.id, role],
     enabled: !!user && !!role,
     queryFn: async () => {
@@ -45,6 +46,10 @@ function AgendaPage() {
       return data.map((b) => ({ ...b, client: profs?.find((p) => p.id === b.client_id) }));
     },
   });
+
+  // sem internet, a busca fica "pausada": tratamos como erro
+  const failed = isError || (isPending && fetchStatus === "paused");
+  const loading = isPending && !failed;
 
   const today = isoDate(new Date());
   const list = data.filter((b) => (tab === "next" ? b.date >= today && b.status === "confirmed" : b.date < today || b.status !== "confirmed"));
@@ -77,8 +82,9 @@ function AgendaPage() {
       </div>
 
       <div className="mt-6 space-y-3">
-        {isLoading && <p className="text-muted-foreground">Carregando…</p>}
-        {!isLoading && list.length === 0 && (
+        {loading && <p className="text-muted-foreground">Carregando…</p>}
+        {failed && <LoadError message="Não foi possível carregar sua agenda. Verifique a internet e tente de novo." onRetry={() => refetch()} />}
+        {!loading && !failed && list.length === 0 && (
           <div className="rounded-3xl border border-dashed border-border p-10 text-center">
             <CalendarX className="mx-auto size-8 text-muted-foreground" />
             <p className="mt-3 text-muted-foreground">Nada por aqui.</p>

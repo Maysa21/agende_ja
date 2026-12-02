@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { availableSlots, brl, isoDate, WEEKDAYS } from "@/lib/slots";
 import { cn } from "@/lib/utils";
 import { BusinessPhoto } from "@/components/BusinessPhoto";
+import { LoadError } from "@/components/LoadError";
 import { safeMapsHref } from "@/lib/maps-link";
 
 export const Route = createFileRoute("/p/$id")({
@@ -36,7 +37,7 @@ function BusinessPage() {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { data: biz } = useQuery({
+  const { data: biz, isError: bizError, isPending: bizPending, fetchStatus: bizFetch, refetch: refetchBiz } = useQuery({
     queryKey: ["business", id],
     queryFn: async () => {
       const { data, error } = await supabase.from("businesses").select("*, services(*)").eq("id", id).single();
@@ -57,7 +58,7 @@ function BusinessPage() {
     return out;
   }, []);
 
-  const { data: busy = [], refetch } = useQuery({
+  const { data: busy = [], refetch, isPending: busyPending, isError: busyIsError, fetchStatus: busyFetch } = useQuery({
     queryKey: ["busy", id, date],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_busy_slots", { _business_id: id, _date: date });
@@ -65,6 +66,10 @@ function BusinessPage() {
       return data;
     },
   });
+
+  // sem internet, a busca fica "pausada": tratamos como erro, para não mostrar todos os horários como livres
+  const busyError = busyIsError || (busyPending && busyFetch === "paused");
+  const busyLoading = busyPending && !busyError;
 
   const dayOpen = biz ? biz.days.includes(new Date(date + "T12:00").getDay()) : false;
   const now = new Date();
@@ -99,6 +104,8 @@ function BusinessPage() {
       toast.error(
         error.code === "23P01"
         ? "Este horário acabou de ser reservado. Escolha outro."
+        : /failed to fetch|network/i.test(error.message)
+        ? "Sem conexão. Verifique a internet e tente de novo."
         : error.message,
       );
     refetch();
@@ -109,6 +116,13 @@ function BusinessPage() {
     navigate({ to: "/agenda" });
   };
 
+  if (bizError || (bizPending && bizFetch === "paused")) {
+    return (
+      <main className="mx-auto px-4 py-6">
+        <LoadError message="Não foi possível carregar este profissional. Verifique a internet e tente de novo." onRetry={() => refetchBiz()} />
+      </main>
+    );
+  }
   if (!biz) return <main className="mx-auto  px-4 py-6 text-muted-foreground">Carregando…</main>;
 
   return (
@@ -194,6 +208,10 @@ function BusinessPage() {
             <p className="mt-3 text-muted-foreground">Escolha um serviço para ver os horários.</p>
           ) : !dayOpen ? (
             <p className="mt-3 text-muted-foreground">Fechado neste dia.</p>
+          ) : busyLoading ? (
+            <p className="mt-3 text-muted-foreground">Carregando horários…</p>
+          ) : busyError ? (
+            <LoadError message="Não foi possível carregar os horários. Verifique a internet e tente de novo." onRetry={() => refetch()} />
           ) : slots.length === 0 ? (
             <p className="mt-3 text-muted-foreground">Sem horários livres neste dia. Tente outro.</p>
           ) : (

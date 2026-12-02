@@ -21,7 +21,7 @@ export function TimeBlocks() {
   const [saving, setSaving] = useState(false);
 
   const { data: business } = useQuery({
-    queryKey: ["my-business", user?.id],
+    queryKey: ["my-business-id", user?.id],
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase.from("businesses").select("id").eq("owner_id", user!.id).maybeSingle();

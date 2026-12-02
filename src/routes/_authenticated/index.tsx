@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/slots";
 import { BusinessPhoto } from "@/components/BusinessPhoto";
+import { LoadError } from "@/components/LoadError";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Index() {
   const [q, setQ] = useState("");
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isPending, isError, fetchStatus, refetch } = useQuery({
     queryKey: ["businesses"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -36,6 +37,8 @@ function Index() {
       return data;
     },
   });
+  // sem internet, a busca fica "pausada": tratamos como erro
+  const offline = isPending && fetchStatus === "paused";
   const filtered = list.filter((b) =>
     `${b.name} ${b.category} ${b.location}`.toLowerCase().includes(q.toLowerCase()),
   );
@@ -71,8 +74,10 @@ function Index() {
         <div className="flex items-end justify-between">
           <h2 className="text-3xl font-semibold">Profissionais em destaque</h2>
         </div>
-        {isLoading ? (
+        {isPending && !offline ? (
           <p className="mt-8 text-muted-foreground">Carregando…</p>
+        ) : isError || offline ? (
+          <LoadError message="Não foi possível carregar os profissionais. Verifique a internet e tente de novo." onRetry={() => refetch()} />
         ) : filtered.length === 0 ? (
           <p className="mt-8 text-muted-foreground">Nenhum profissional encontrado.</p>
         ) : (
