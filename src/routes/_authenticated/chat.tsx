@@ -104,7 +104,7 @@ function ChatPage() {
         const m = payload.new as { sender_id: string; urgent: boolean };
         qc.invalidateQueries({ queryKey: ["messages"] });
         qc.invalidateQueries({ queryKey: ["convs"] });
-        if (m.sender_id !== user.id && m.urgent) toast.error("🚨 Nova mensagem de emergência!");
+        if (m.sender_id !== user.id && m.urgent) toast.error("🚨 Nova mensagem urgente!");
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -113,12 +113,13 @@ function ChatPage() {
   const [text, setText] = useState("");
   const [urgent, setUrgent] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [messages.length]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages.length]);
 
   const send = async (body: string, isUrgent: boolean) => {
     if (!ready || !body.trim()) return;
     const { error } = await supabase.from("messages").insert({ business_id: activeBiz!, client_id: activeClient!, sender_id: user!.id, body: body.trim(), urgent: isUrgent });
     if (error) { toast.error(error.message); return; }
+    toast.success(isUrgent ? `Mensagem urgente enviada para ${current?.title || "o profissional"}. Aguarde a resposta.` : "Mensagem enviada");
     setText("");
     setUrgent(false);
     qc.invalidateQueries({ queryKey: ["messages", activeBiz, activeClient] });
@@ -131,7 +132,7 @@ function ChatPage() {
 
   return (
     <main className="mx-auto grid h-[calc(100dvh-8.5rem)]  gap-4 px-4 py-6">
-      <aside className={cn("overflow-y-auto rounded-3xl border border-border bg-card p-3 shadow-soft", ready && "hidden md:block")}>
+      <aside className={cn("overflow-y-auto rounded-3xl border border-border bg-card p-3 shadow-soft", ready && "hidden")}>
         <h2 className="px-2 py-2 text-xl font-semibold">Conversas</h2>
         {convs.length === 0 && <p className="px-2 text-sm text-muted-foreground">Nenhuma conversa ainda. Elas aparecem quando há um agendamento.</p>}
         {convs.map((cv) => {
@@ -150,7 +151,7 @@ function ChatPage() {
         })}
       </aside>
 
-      <section className={cn("flex min-h-0 flex-col rounded-3xl border border-border bg-card shadow-soft", !ready && "hidden md:flex")}>
+      <section className={cn("flex min-h-0 flex-col rounded-3xl border border-border bg-card shadow-soft", !ready && "hidden")}>
         {!ready ? (
           <div className="grid flex-1 place-items-center text-center text-muted-foreground">
             <div><MessageCircle className="mx-auto size-10" /><p className="mt-2">Escolha uma conversa</p></div>
@@ -159,15 +160,21 @@ function ChatPage() {
           <>
             <header className="flex items-center justify-between gap-3 border-b border-border p-4">
               <div className="flex items-center gap-3">
-                <Link to="/chat" className="text-sm text-muted-foreground md:hidden">←</Link>
+                <Link to="/chat" className="text-sm font-semibold text-muted-foreground">← Conversas</Link>
                 <h1 className="text-xl font-semibold">{title}</h1>
               </div>
               {!isPro && !noOwner && (
-                <Button variant="urgent" size="sm" className="animate-pulse-ring" onClick={() => send("🚨 EMERGÊNCIA: preciso falar com você agora, por favor!", true)}>
-                  <AlertTriangle /> Emergência
+                <Button variant="urgent" size="sm" className="animate-pulse-ring" onClick={() => {
+                  if (!window.confirm(`Enviar uma mensagem urgente para ${title}? Ela avisa que você precisa de resposta rápida, mas não garante atendimento imediato.`)) return;
+                  send("🚨 URGENTE: preciso falar com você assim que possível, por favor!", true);
+                }}>
+                  <AlertTriangle /> Urgente
                 </Button>
               )}
             </header>
+            <p className="border-b border-border bg-muted px-4 py-1.5 text-[11px] leading-snug text-muted-foreground">
+              Urgente <strong>não garante atendimento imediato</strong>. Em emergência, ligue 192 (SAMU) ou 190.
+            </p>
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
               {noOwner && <p className="rounded-2xl bg-muted p-3 text-center text-sm text-muted-foreground">Este espaço de demonstração ainda não tem um profissional conectado ao chat.</p>}
               {messages.length === 0 && !noOwner && <p className="text-center text-sm text-muted-foreground">Envie a primeira mensagem.</p>}
