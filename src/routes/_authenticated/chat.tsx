@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Send, MessageCircle } from "lucide-react";
+import { AlertTriangle, Send, MessageCircle, ArrowLeft, ChevronRight, Search as SearchIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,7 @@ function ChatPage() {
   const activeBiz = isPro ? myBiz?.id : b;
   const activeClient = isPro ? c : user?.id;
 
-  const { data: convs = [] } = useQuery({
+  const { data: convs = [], isLoading: convsLoading } = useQuery({
     queryKey: ["convs", user?.id, role, myBiz?.id],
     enabled: !!user && !!role && (!isPro || !!myBiz),
     queryFn: async () => {
@@ -110,6 +110,7 @@ function ChatPage() {
     return () => { supabase.removeChannel(ch); };
   }, [user, qc]);
 
+  const [filter, setFilter] = useState("");
   const [text, setText] = useState("");
   const [urgent, setUrgent] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -130,25 +131,48 @@ function ChatPage() {
   const title = current?.title ?? bizInfo?.name ?? "Conversa";
   const noOwner = !isPro && bizInfo && !bizInfo.owner_id;
 
+  const visibleConvs = convs.filter((cv) => `${cv.title} ${cv.last}`.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
+
   return (
-    <main className="mx-auto grid h-[calc(100dvh-8.5rem)]  gap-4 px-4 py-6">
-      <aside className={cn("overflow-y-auto rounded-3xl border border-border bg-card p-3 shadow-soft", ready && "hidden")}>
-        <h2 className="px-2 py-2 text-xl font-semibold">Conversas</h2>
-        {convs.length === 0 && <p className="px-2 text-sm text-muted-foreground">Nenhuma conversa ainda. Elas aparecem quando há um agendamento.</p>}
-        {convs.map((cv) => {
-          const on = cv.business_id === activeBiz && cv.client_id === activeClient;
-          return (
-            <Link key={cv.business_id + cv.client_id} to="/chat" search={isPro ? { c: cv.client_id } : { b: cv.business_id }}
-              className={cn("flex items-center gap-3 rounded-2xl p-3 transition-colors", on ? "bg-accent" : "hover:bg-muted")}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-xl">{cv.emoji}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{cv.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{cv.last || "Iniciar conversa"}</p>
-              </div>
-              {cv.urgent && <span className="size-2.5 rounded-full bg-urgent animate-pulse-ring" />}
-            </Link>
-          );
-        })}
+    <main className="mx-auto grid h-[calc(100dvh-8.5rem)] w-full max-w-3xl gap-4 px-3 py-3 sm:px-4 sm:py-6">
+      <aside className={cn("flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft", ready && "hidden")}>
+        <div className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageCircle className="size-5" /></span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight">Conversas</h1>
+              <p className="text-sm text-muted-foreground">Suas mensagens em um só lugar</p>
+            </div>
+          </div>
+          <div className="relative mt-5">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Buscar conversas" placeholder="Buscar conversas..." className="h-11 rounded-xl bg-muted/50 pl-10" />
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4">
+          {convsLoading ? <p className="p-4 text-center text-sm text-muted-foreground">Carregando conversas...</p> : visibleConvs.length === 0 ? (
+            <div className="flex flex-col items-center px-5 py-12 text-center">
+              <span className="mb-4 grid size-16 place-items-center rounded-full bg-muted text-muted-foreground"><MessageCircle className="size-7" /></span>
+              <p className="font-semibold">{filter.trim() ? "Nenhum resultado" : "Nenhuma conversa ainda"}</p>
+              <p className="mt-1 max-w-xs text-sm text-muted-foreground">{filter.trim() ? "Tente buscar por outro nome ou mensagem." : "Suas conversas aparecem quando há um agendamento."}</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {visibleConvs.map((cv) => (
+                <Link key={cv.business_id + cv.client_id} to="/chat" search={isPro ? { c: cv.client_id } : { b: cv.business_id }}
+                  className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-xl">{cv.emoji}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold sm:text-base">{cv.title}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">{cv.last.replace(/^🚨\s*URGENTE:\s*/i, "") || "Iniciar conversa"}</p>
+                    {cv.urgent && <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-urgent"><AlertTriangle className="size-3" /> Histórico de urgência</span>}
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </aside>
 
       <section className={cn("flex min-h-0 flex-col rounded-3xl border border-border bg-card shadow-soft", !ready && "hidden")}>
@@ -158,13 +182,14 @@ function ChatPage() {
           </div>
         ) : (
           <>
-            <header className="flex items-center justify-between gap-3 border-b border-border p-4">
-              <div className="flex items-center gap-3">
-                <Link to="/chat" className="text-sm font-semibold text-muted-foreground">← Conversas</Link>
-                <h1 className="text-xl font-semibold">{title}</h1>
+            <header className="flex items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Link to="/chat" search={{}} aria-label="Voltar para conversas" className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /></Link>
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10">{current?.emoji ?? bizInfo?.emoji ?? "💬"}</span>
+                <h1 className="min-w-0 truncate text-base font-semibold sm:text-lg" title={title}>{title}</h1>
               </div>
               {!isPro && !noOwner && (
-                <Button variant="urgent" size="sm" className="animate-pulse-ring" onClick={() => {
+                <Button variant="urgent" size="sm" className="shrink-0 gap-1" onClick={() => {
                   if (!window.confirm(`Enviar uma mensagem urgente para ${title}? Ela avisa que você precisa de resposta rápida, mas não garante atendimento imediato.`)) return;
                   send("🚨 URGENTE: preciso falar com você assim que possível, por favor!", true);
                 }}>
@@ -183,12 +208,12 @@ function ChatPage() {
                 return (
                   <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
                     <div className={cn(
-                      "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm",
-                      m.urgent ? "bg-urgent text-urgent-foreground" : mine ? "bg-primary text-primary-foreground" : "bg-muted",
+                      "max-w-[85%] min-w-0 break-words rounded-2xl px-3 py-2 text-sm",
+                      m.urgent ? "border border-urgent/30 bg-urgent/10 text-foreground" : mine ? "bg-primary text-primary-foreground" : "bg-muted",
                       mine ? "rounded-br-sm" : "rounded-bl-sm",
                     )}>
-                      {m.urgent && <p className="mb-0.5 flex items-center gap-1 text-xs font-bold uppercase"><AlertTriangle className="size-3" /> Urgente</p>}
-                      <p>{m.body}</p>
+                      {m.urgent && <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-urgent"><AlertTriangle className="size-3" /> Urgente</p>}
+                      <p className="whitespace-pre-wrap">{m.urgent ? m.body.replace(/^🚨\s*URGENTE:\s*/i, "") : m.body}</p>
                       <p className="mt-1 text-right text-[10px] opacity-70">{new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p>
                     </div>
                   </div>
@@ -197,7 +222,7 @@ function ChatPage() {
               <div ref={endRef} />
             </div>
             <form onSubmit={(e) => { e.preventDefault(); send(text, urgent); }} className="flex items-center gap-2 border-t border-border p-3">
-              <button type="button" onClick={() => setUrgent(!urgent)} aria-label="Marcar como urgente"
+              <button type="button" onClick={() => setUrgent(!urgent)} aria-label="Marcar como urgente" aria-pressed={urgent}
                 className={cn("grid size-10 shrink-0 place-items-center rounded-full border-2", urgent ? "border-urgent bg-urgent text-urgent-foreground" : "border-border text-muted-foreground")}>
                 <AlertTriangle className="size-4" />
               </button>
