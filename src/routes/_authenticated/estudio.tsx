@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { brl, WEEKDAYS } from "@/lib/slots";
 import { cn } from "@/lib/utils";
 import { BusinessPhoto } from "@/components/BusinessPhoto";
+import { TimeBlocks } from "@/components/TimeBlocks";
 import { removeBusinessPhoto, uploadBusinessPhoto, validateBusinessPhoto } from "@/lib/business-photos";
 import { addressFieldValue, looksLikeMapsLink, parseMapsLink } from "@/lib/maps-link";
 import { studioNavigation } from "@/lib/studio-navigation";
@@ -511,6 +512,7 @@ function StudioPage() {
             </ul>
           </>
       </section>}
+      {biz && view === "details" && <TimeBlocks />}
     </main>
   );
 }

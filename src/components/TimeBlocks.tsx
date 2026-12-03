@@ -81,8 +81,8 @@ export function TimeBlocks() {
         Marque folgas, almoço ou compromissos. Nesses horários, os clientes não conseguem reservar.
       </p>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
-        <label className="col-span-3 text-sm sm:col-span-1">
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <label className="col-span-2 text-sm">
           Dia
           <input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field} />
         </label>
@@ -94,7 +94,7 @@ export function TimeBlocks() {
           Até
           <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
         </label>
-        <label className="col-span-3 text-sm">
+        <label className="col-span-2 text-sm">
           Motivo (opcional)
           <input type="text" maxLength={80} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: almoço" className={field} />
         </label>

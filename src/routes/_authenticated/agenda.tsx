@@ -8,7 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { brl, isoDate } from "@/lib/slots";
 import { cn } from "@/lib/utils";
-import { TimeBlocks } from "@/components/TimeBlocks";
 import { LoadError } from "@/components/LoadError";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
@@ -72,7 +71,6 @@ function AgendaPage() {
           <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
         </div>
       )}
-      {isPro && <TimeBlocks />}
       <div className="mt-8 inline-flex rounded-full bg-muted p-1">
         {(["next", "past"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-5 py-2 text-sm font-semibold", tab === t ? "bg-card shadow-soft" : "text-muted-foreground")}>
@@ -99,7 +97,7 @@ function AgendaPage() {
                 <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { month: "short" })}</span>
                 <span className="font-display text-2xl font-semibold">{d.getDate()}</span>
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-[10rem] flex-1">
                 <p className="font-semibold">{b.service_name} · {b.time.slice(0, 5)}</p>
                 <p className="text-sm text-muted-foreground">
                   {isPro ? `${b.client?.full_name || "Cliente"}${b.client?.phone ? " · " + b.client.phone : ""}` : `${b.businesses?.emoji} ${b.businesses?.name}`} · {b.duration} min · {brl(Number(b.price))}
@@ -109,7 +107,7 @@ function AgendaPage() {
                   <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">{b.status === "done" ? "Concluído" : "Cancelado"}</span>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex w-full flex-wrap justify-end gap-2">
                 <Button asChild size="sm" variant="outline">
                   <Link to="/chat" search={isPro ? { b: b.business_id, c: b.client_id } : { b: b.business_id }}><MessageCircle /> Chat</Link>
                 </Button>
