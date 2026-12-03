@@ -73,6 +73,7 @@ function StudioPage() {
   const photoInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [svc, setSvc] = useState({ name: "", duration: "30", price: "" });
+  const [tab, setTab] = useState<"perfil" | "horarios" | "servicos" | "bloqueios">("perfil");
 
   const { data: biz, isLoading } = useQuery({
     queryKey: ["my-business", user?.id],
@@ -247,8 +248,25 @@ function StudioPage() {
         )}
       </div>
 
+      {view === "details" && (
+        <div role="tablist" aria-label="Seções do espaço" className="mt-4 flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
+          {([["perfil", "Perfil"], ["horarios", "Horários"], ["servicos", "Serviços"], ["bloqueios", "Bloqueios"]] as const).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", tab === k ? "bg-card shadow-soft" : "text-muted-foreground")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <form onSubmit={save} className="min-w-0">
-        <section className="space-y-5 py-6">
+        <section className={cn("space-y-5 py-6", view === "details" && tab !== "perfil" && "hidden")}>
           <h2 className="flex items-center gap-2 text-xl font-semibold">
             <Store className="size-5 text-primary" />
             Perfil do espaço
@@ -352,7 +370,7 @@ function StudioPage() {
             />
           </div>
         </section>
-        <section className="space-y-5 border-t border-border py-6">
+        <section className={cn("space-y-5 py-6", view === "details" ? tab !== "horarios" && "hidden" : "border-t border-border")}>
           <h2 className="flex items-center gap-2 text-xl font-semibold">
             <Clock3 className="size-5 text-primary" />
             Horários de atendimento
@@ -421,14 +439,18 @@ function StudioPage() {
               ))}
             </select>
           </div>
-          <Button type="submit" disabled={saving} className="h-11 w-full">
-            <Save />
-            {saving ? "Salvando…" : biz ? "Salvar alterações" : "Criar meu espaço"}
-          </Button>
         </section>
+        <Button
+          type="submit"
+          disabled={saving}
+          className={cn("mb-6 h-11 w-full", view === "details" && (tab === "servicos" || tab === "bloqueios") && "hidden")}
+        >
+          <Save />
+          {saving ? "Salvando…" : biz ? "Salvar alterações" : "Criar meu espaço"}
+        </Button>
       </form>
 
-      {biz && view === "details" && <section className="min-w-0 border-t border-border py-6">
+      {biz && view === "details" && tab === "servicos" && <section className="min-w-0 py-6">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <Sparkles className="size-5 text-primary" />
           Serviços
@@ -512,7 +534,7 @@ function StudioPage() {
             </ul>
           </>
       </section>}
-      {biz && view === "details" && <TimeBlocks />}
+      {biz && view === "details" && tab === "bloqueios" && <TimeBlocks />}
     </main>
   );
 }

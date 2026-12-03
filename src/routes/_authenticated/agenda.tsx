@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarX, MessageCircle, CheckCircle2 } from "lucide-react";
+import { CalendarX, Clock, MessageCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,31 +91,53 @@ function AgendaPage() {
         )}
         {list.map((b) => {
           const d = new Date(b.date + "T12:00");
+          const started = new Date(`${b.date}T${b.time}`) <= new Date();
+          const who = isPro ? b.client?.full_name || "Cliente" : `${b.businesses?.emoji ?? ""} ${b.businesses?.name ?? ""}`.trim();
+          const status =
+            b.status === "done"
+              ? { label: "Concluído", cls: "bg-secondary text-secondary-foreground" }
+              : b.status === "cancelled"
+                ? { label: "Cancelado", cls: "bg-muted text-muted-foreground" }
+                : { label: "Confirmado", cls: "bg-accent text-accent-foreground" };
           return (
-            <article key={b.id} className="flex animate-rise flex-wrap items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
-              <div className="grid w-16 place-items-center rounded-2xl bg-accent py-2 text-accent-foreground">
-                <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { month: "short" })}</span>
-                <span className="font-display text-2xl font-semibold">{d.getDate()}</span>
+            <article key={b.id} className="animate-rise rounded-3xl border border-border bg-card p-4 shadow-soft">
+              <div className="flex items-start gap-4">
+                <div className="grid w-16 shrink-0 place-items-center rounded-2xl bg-accent py-2 text-accent-foreground">
+                  <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { weekday: "short" })}</span>
+                  <span className="font-display text-2xl font-semibold leading-none">{d.getDate()}</span>
+                  <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { month: "short" })}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold">{b.service_name}</p>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold", status.cls)}>{status.label}</span>
+                  </div>
+                  <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+                    <Clock className="size-3.5" aria-hidden="true" /> {b.time.slice(0, 5)} · {b.duration} min
+                  </p>
+                  <p className="mt-2 break-words text-sm font-medium">{who}</p>
+                  {isPro && b.client?.phone && <p className="text-sm text-muted-foreground">{b.client.phone}</p>}
+                  {b.notes && <p className="mt-1 break-words text-sm italic text-muted-foreground">“{b.notes}”</p>}
+                  <p className="mt-2 font-display text-lg font-semibold">{brl(Number(b.price))}</p>
+                </div>
               </div>
-              <div className="min-w-[10rem] flex-1">
-                <p className="font-semibold">{b.service_name} · {b.time.slice(0, 5)}</p>
-                <p className="text-sm text-muted-foreground">
-                  {isPro ? `${b.client?.full_name || "Cliente"}${b.client?.phone ? " · " + b.client.phone : ""}` : `${b.businesses?.emoji} ${b.businesses?.name}`} · {b.duration} min · {brl(Number(b.price))}
-                </p>
-                {b.notes && <p className="mt-1 text-sm italic text-muted-foreground">“{b.notes}”</p>}
-                {b.status !== "confirmed" && (
-                  <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">{b.status === "done" ? "Concluído" : "Cancelado"}</span>
-                )}
-              </div>
-              <div className="flex w-full flex-wrap justify-end gap-2">
+              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                 <Button asChild size="sm" variant="outline">
                   <Link to="/chat" search={isPro ? { b: b.business_id, c: b.client_id } : { b: b.business_id }}><MessageCircle /> Chat</Link>
                 </Button>
                 {b.status === "confirmed" && isPro && (
-                  <Button size="sm" variant="secondary" onClick={() => setStatus(b.id, "done")}><CheckCircle2 /> Concluir</Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!started}
+                    title={started ? undefined : "Disponível depois do horário do atendimento"}
+                    onClick={() => setStatus(b.id, "done")}
+                  >
+                    <CheckCircle2 /> Concluir
+                  </Button>
                 )}
                 {b.status === "confirmed" && (
-                  <Button size="sm" variant="ghost" onClick={() => setStatus(b.id, "cancelled")}>Cancelar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Cancelar este agendamento? Essa ação não pode ser desfeita.")) setStatus(b.id, "cancelled"); }}>Cancelar</Button>
                 )}
               </div>
             </article>
