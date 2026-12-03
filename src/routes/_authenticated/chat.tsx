@@ -113,8 +113,11 @@ function ChatPage() {
   const [filter, setFilter] = useState("");
   const [text, setText] = useState("");
   const [urgent, setUrgent] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages.length]);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [activeBiz, activeClient, messages.length]);
 
   const send = async (body: string, isUrgent: boolean) => {
     if (!ready || !body.trim()) return;
@@ -134,8 +137,8 @@ function ChatPage() {
   const visibleConvs = convs.filter((cv) => `${cv.title} ${cv.last}`.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
 
   return (
-    <main className="mx-auto grid h-[calc(100dvh-8.5rem)] w-full max-w-3xl gap-4 px-3 py-3 sm:px-4 sm:py-6">
-      <aside className={cn("flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft", ready && "hidden")}>
+    <main className="fixed inset-x-0 top-[calc(3.5rem+1px+env(safe-area-inset-top))] bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] mx-auto flex w-full max-w-md flex-col overflow-hidden p-2">
+      <aside className={cn("flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft", ready && "hidden")}>
         <div className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageCircle className="size-5" /></span>
@@ -175,14 +178,14 @@ function ChatPage() {
         </div>
       </aside>
 
-      <section className={cn("flex min-h-0 flex-col rounded-3xl border border-border bg-card shadow-soft", !ready && "hidden")}>
+      <section className={cn("flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft", !ready && "hidden")}>
         {!ready ? (
           <div className="grid flex-1 place-items-center text-center text-muted-foreground">
             <div><MessageCircle className="mx-auto size-10" /><p className="mt-2">Escolha uma conversa</p></div>
           </div>
         ) : (
           <>
-            <header className="flex items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border p-3">
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Link to="/chat" search={{}} aria-label="Voltar para conversas" className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /></Link>
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10">{current?.emoji ?? bizInfo?.emoji ?? "💬"}</span>
@@ -197,10 +200,10 @@ function ChatPage() {
                 </Button>
               )}
             </header>
-            <p className="border-b border-border bg-muted px-4 py-1.5 text-[11px] leading-snug text-muted-foreground">
+            <p className="shrink-0 border-b border-border bg-muted px-4 py-1.5 text-[11px] leading-snug text-muted-foreground">
               Urgente <strong>não garante atendimento imediato</strong>.
             </p>
-            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+            <div ref={messagesRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3">
               {noOwner && <p className="rounded-2xl bg-muted p-3 text-center text-sm text-muted-foreground">Este espaço de demonstração ainda não tem um profissional conectado ao chat.</p>}
               {messages.length === 0 && !noOwner && <p className="text-center text-sm text-muted-foreground">Envie a primeira mensagem.</p>}
               {messages.map((m) => {
@@ -219,9 +222,8 @@ function ChatPage() {
                   </div>
                 );
               })}
-              <div ref={endRef} />
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); send(text, urgent); }} className="flex items-center gap-2 border-t border-border p-3">
+            <form onSubmit={(e) => { e.preventDefault(); send(text, urgent); }} className="flex shrink-0 items-center gap-2 border-t border-border bg-card p-3">
               <button type="button" onClick={() => setUrgent(!urgent)} aria-label="Marcar como urgente" aria-pressed={urgent}
                 className={cn("grid size-10 shrink-0 place-items-center rounded-full border-2", urgent ? "border-urgent bg-urgent text-urgent-foreground" : "border-border text-muted-foreground")}>
                 <AlertTriangle className="size-4" />
