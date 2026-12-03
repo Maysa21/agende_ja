@@ -24,6 +24,20 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function authErrorMessage(error: unknown): string {
+  const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  if (code === "invalid_credentials" || message.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
+  if (code === "email_not_confirmed" || message.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar.";
+  if (["user_already_exists", "email_exists"].includes(code) || message.includes("already registered")) return "Este e-mail já está cadastrado.";
+  if (message.includes("at least 6 characters")) return "A senha deve ter pelo menos 6 caracteres.";
+  if (code === "weak_password" || message.includes("password should") || message.includes("weak password")) return "A senha não atende aos requisitos de segurança. Escolha uma senha mais forte.";
+  if (code === "email_address_invalid" || message.includes("invalid email") || message.includes("invalid format")) return "Informe um e-mail válido.";
+  if (code.startsWith("over_") || message.includes("rate limit") || message.includes("too many requests") || message.includes("security purposes")) return "Muitas tentativas. Aguarde um pouco e tente novamente.";
+  if (message.includes("failed to fetch") || message.includes("network") || message.includes("load failed")) return "Não foi possível conectar. Verifique sua internet e tente novamente.";
+  return "Não foi possível concluir a solicitação. Tente novamente.";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -67,7 +81,7 @@ function AuthPage() {
         else setSent(true);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Algo deu errado");
+      toast.error(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -139,6 +153,8 @@ function AuthPage() {
                       </Label>
                       <Input
                         id="name"
+                        onInvalid={(e) => e.currentTarget.setCustomValidity("Informe seu nome completo.")}
+                        onInput={(e) => e.currentTarget.setCustomValidity("")}
                         required
                         value={form.name}
                         onChange={set("name")}
@@ -165,6 +181,8 @@ function AuthPage() {
                   </Label>
                   <Input
                     id="email"
+                    onInvalid={(e) => { const input = e.currentTarget; input.setCustomValidity(input.validity.valueMissing ? "Informe seu e-mail." : input.validity.typeMismatch ? "Informe um e-mail válido." : ""); }}
+                    onInput={(e) => e.currentTarget.setCustomValidity("")}
                     type="email"
                     required
                     value={form.email}
@@ -178,6 +196,8 @@ function AuthPage() {
                   </Label>
                   <Input
                     id="password"
+                    onInvalid={(e) => { const input = e.currentTarget; input.setCustomValidity(input.validity.valueMissing ? "Informe sua senha." : input.validity.tooShort ? "A senha deve ter pelo menos 6 caracteres." : ""); }}
+                    onInput={(e) => e.currentTarget.setCustomValidity("")}
                     type="password"
                     minLength={6}
                     required
