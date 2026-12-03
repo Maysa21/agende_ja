@@ -62,6 +62,24 @@ const empty: Biz = {
   photo_path: null,
 };
 
+async function cropProfilePhoto(file: File, x: number, y: number, zoom: number): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const side = Math.min(image.naturalWidth, image.naturalHeight) / zoom;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 800;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível ajustar a foto.");
+    ctx.drawImage(image, (image.naturalWidth - side) * x / 100, (image.naturalHeight - side) * y / 100, side, side, 0, 0, 800, 800);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+    if (!blob) throw new Error("Não foi possível ajustar a foto.");
+    return new File([blob], "perfil.webp", { type: blob.type });
+  } finally { URL.revokeObjectURL(url); }
+}
+
 function StudioPage() {
   const { user, role, loading } = useAuth();
   const qc = useQueryClient();
@@ -70,6 +88,8 @@ function StudioPage() {
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 50, y: 50, zoom: 1 });
+  const [cropPreview, setCropPreview] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [svc, setSvc] = useState({ name: "", duration: "30", price: "" });
@@ -107,6 +127,17 @@ function StudioPage() {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
+  useEffect(() => {
+    setCropPreview(null);
+    if (!photo) return;
+    let cancelled = false;
+    let url: string | undefined;
+    cropProfilePhoto(photo, crop.x, crop.y, crop.zoom).then((file) => {
+      if (!cancelled) { url = URL.createObjectURL(file); setCropPreview(url); }
+    }).catch(() => {});
+    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+  }, [photo, crop]);
+
   if (loading) return <main className="p-5 text-muted-foreground">Carregando…</main>;
   if (role !== "professional")
     return (
@@ -134,7 +165,7 @@ function StudioPage() {
     setSaving(true);
     let uploaded: string | null = null;
     try {
-      if (photo) uploaded = await uploadBusinessPhoto(user.id, photo);
+      if (photo) uploaded = await uploadBusinessPhoto(user.id, await cropProfilePhoto(photo, crop.x, crop.y, crop.zoom));
       const payload = { ...form, maps_url: mapsUrl, photo_path: uploaded ?? form.photo_path, owner_id: user.id };
       const { error } = biz
         ? await supabase.from("businesses").update(payload).eq("id", biz.id).eq("owner_id", user.id).select("id").single()
@@ -249,7 +280,7 @@ function StudioPage() {
       </div>
 
       {view === "details" && (
-        <div role="tablist" aria-label="Seções do espaço" className="mt-4 flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
+        <div role="tablist" aria-label="Seções do espaço" className="mt-4 grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1">
           {([["perfil", "Perfil"], ["horarios", "Horários"], ["servicos", "Serviços"], ["bloqueios", "Bloqueios"]] as const).map(([k, label]) => (
             <button
               key={k}
@@ -257,7 +288,7 @@ function StudioPage() {
               role="tab"
               aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold", tab === k ? "bg-card shadow-soft" : "text-muted-foreground")}
+              className={cn("min-w-0 rounded-xl px-0.5 py-3 text-[11px] font-semibold transition-colors min-[380px]:text-xs", tab === k ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-card")}
             >
               {label}
             </button>
@@ -274,15 +305,28 @@ function StudioPage() {
           <div className="min-w-0 space-y-3">
             <Label htmlFor="biz-photo">Imagem do perfil do espaço</Label>
             <p className="text-sm text-muted-foreground">Escolha uma foto sua, do estabelecimento ou um ícone para representar seu espaço. A imagem será exibida aos clientes quando o espaço estiver publicado.</p>
-            <BusinessPhoto path={form.photo_path} preview={preview} name={form.name} emoji={form.emoji} className="mx-auto aspect-square max-w-40 rounded-full" />
+            <BusinessPhoto path={form.photo_path} preview={cropPreview ?? preview} name={form.name} emoji={form.emoji} className="mx-auto aspect-square max-w-40 rounded-full" />
             <input ref={photoInput} id="biz-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={saving}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
-                try { validateBusinessPhoto(file); setPhoto(file); }
+                try { validateBusinessPhoto(file); setCrop({ x: 50, y: 50, zoom: 1 }); setPhoto(file); }
                 catch (error) { toast.error(error instanceof Error ? error.message : "Foto inválida."); }
               }} />
+            {photo && <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+              <p className="text-sm font-semibold">Ajustar enquadramento</p>
+              <p className="text-xs text-muted-foreground">Use os controles para centralizar a parte da foto que deseja mostrar.</p>
+              {([["zoom", "Aproximar", 1, 3, 0.05], ["x", "Esquerda / direita", 0, 100, 1], ["y", "Cima / baixo", 0, 100, 1]] as const).map(([key, label, min, max, step]) => (
+                <label key={key} className="block space-y-1 text-sm">
+                  <span>{label}</span>
+                  <input type="range" min={min} max={max} step={step} value={crop[key]} disabled={saving}
+                    onChange={(e) => setCrop((c) => ({ ...c, [key]: Number(e.target.value) }))}
+                    className="block w-full accent-primary" />
+                </label>
+              ))}
+              <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })}>Restaurar enquadramento</Button>
+            </div>}
             <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WebP, até 5 MB.</p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" disabled={saving} className="min-w-0 flex-1" onClick={() => photoInput.current?.click()}>
