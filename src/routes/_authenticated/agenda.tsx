@@ -68,7 +68,9 @@ function AgendaPage() {
         <div className="mt-6 grid grid-cols-2 gap-3">
           <Stat label="Hoje" value={String(data.filter((b) => b.date === today && b.status === "confirmed").length)} />
           <Stat label="Próximos" value={String(data.filter((b) => b.date >= today && b.status === "confirmed").length)} />
-          <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
+          <div className="col-span-2">
+            <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
+          </div>
         </div>
       )}
       <div className="mt-8 inline-flex rounded-full bg-muted p-1">
