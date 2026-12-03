@@ -155,7 +155,7 @@ function StudioPage() {
       }
     } catch (error) {
       if (uploaded) await removeBusinessPhoto(uploaded).catch(() => {});
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o espaço. Tente novamente.");
+      toast.error("Não foi possível salvar o espaço. Tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -272,8 +272,9 @@ function StudioPage() {
             Perfil do espaço
           </h2>
           <div className="min-w-0 space-y-3">
-            <Label htmlFor="biz-photo">Foto do estabelecimento</Label>
-            <BusinessPhoto path={form.photo_path} preview={preview} name={form.name} emoji={form.emoji} />
+            <Label htmlFor="biz-photo">Imagem do perfil do espaço</Label>
+            <p className="text-sm text-muted-foreground">Escolha uma foto sua, do estabelecimento ou um ícone para representar seu espaço. A imagem será exibida aos clientes quando o espaço estiver publicado.</p>
+            <BusinessPhoto path={form.photo_path} preview={preview} name={form.name} emoji={form.emoji} className="mx-auto aspect-square max-w-40 rounded-full" />
             <input ref={photoInput} id="biz-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={saving}
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -282,6 +283,7 @@ function StudioPage() {
                 try { validateBusinessPhoto(file); setPhoto(file); }
                 catch (error) { toast.error(error instanceof Error ? error.message : "Foto inválida."); }
               }} />
+            <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WebP, até 5 MB.</p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" disabled={saving} className="min-w-0 flex-1" onClick={() => photoInput.current?.click()}>
                 <ImagePlus /> {photo || form.photo_path ? "Trocar foto" : "Adicionar foto"}
@@ -290,6 +292,28 @@ function StudioPage() {
                 onClick={() => { setPhoto(null); setForm({ ...form, photo_path: null }); }}><Trash2 /></Button>}
             </div>
           </div>
+          <fieldset className="min-w-0 space-y-3">
+            <legend className="text-sm font-medium">Escolher ícone</legend>
+            <div className="grid grid-cols-4 gap-2 min-[380px]:grid-cols-8">
+              {EMOJIS.map((em) => (
+                <Button
+                  type="button"
+                  disabled={saving}
+                  key={em}
+                  variant="ghost"
+                  aria-label={`Ícone ${em}`}
+                  aria-pressed={!photo && !form.photo_path && form.emoji === em}
+                  onClick={() => { setPhoto(null); setForm((f) => ({ ...f, emoji: em, photo_path: null })); }}
+                  className={cn(
+                    "h-11 w-full min-w-0 rounded-lg px-0 text-xl",
+                    !photo && !form.photo_path && form.emoji === em ? "bg-accent ring-2 ring-primary" : "bg-muted",
+                  )}
+                >
+                  {em}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
           <div className="space-y-2">
             <Label htmlFor="biz-name">Nome do espaço</Label>
             <Input
@@ -329,27 +353,7 @@ function StudioPage() {
               Digite o endereço ou cole o link do Google Maps: busque seu espaço no Maps, toque em Compartilhar e cole aqui.
             </p>
           </div>
-          <fieldset className="min-w-0 space-y-3">
-            <legend className="text-sm font-medium">Ícone do espaço</legend>
-            <div className="grid grid-cols-4 gap-2 min-[380px]:grid-cols-8">
-              {EMOJIS.map((em) => (
-                <Button
-                  type="button"
-                  key={em}
-                  variant="ghost"
-                  aria-label={`Ícone ${em}`}
-                  aria-pressed={form.emoji === em}
-                  onClick={() => setForm({ ...form, emoji: em })}
-                  className={cn(
-                    "h-11 w-full min-w-0 rounded-lg px-0 text-xl",
-                    form.emoji === em ? "bg-accent ring-2 ring-primary" : "bg-muted",
-                  )}
-                >
-                  {em}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
+
           <div className="space-y-2">
             <Label htmlFor="biz-bio">Sobre o espaço</Label>
             <Textarea
