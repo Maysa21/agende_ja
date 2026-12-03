@@ -173,7 +173,7 @@ function ChatPage() {
               )}
             </header>
             <p className="border-b border-border bg-muted px-4 py-1.5 text-[11px] leading-snug text-muted-foreground">
-              Urgente <strong>não garante atendimento imediato</strong>. Em emergência, ligue 192 (SAMU) ou 190.
+              Urgente <strong>não garante atendimento imediato</strong>.
             </p>
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
               {noOwner && <p className="rounded-2xl bg-muted p-3 text-center text-sm text-muted-foreground">Este espaço de demonstração ainda não tem um profissional conectado ao chat.</p>}
