@@ -48,7 +48,7 @@ function AuthPage() {
 
   const [mode, setMode] = useState<"in" | "up">("in");
   const [type, setType] = useState<"client" | "professional">("client");
-  const [form, setForm] = useState({ name: "", phone: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", surname: "", phone: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -73,7 +73,7 @@ function AuthPage() {
           password: form.password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: form.name, phone: form.phone, account_type: type },
+            data: { full_name: [form.name.trim(), form.surname.trim()].join(" "), phone: form.phone, account_type: type },
           },
         });
         if (error) throw error;
@@ -149,15 +149,31 @@ function AuthPage() {
                   <>
                     <div className="space-y-1">
                       <Label htmlFor="name" className="px-1 text-xs text-muted-foreground">
-                        Nome completo
+                        Nome
                       </Label>
                       <Input
                         id="name"
-                        onInvalid={(e) => e.currentTarget.setCustomValidity("Informe seu nome completo.")}
+                        autoComplete="given-name"
+                        onInvalid={(e) => e.currentTarget.setCustomValidity("Informe seu nome.")}
                         onInput={(e) => e.currentTarget.setCustomValidity("")}
                         required
                         value={form.name}
                         onChange={set("name")}
+                        className="h-10 rounded-xl bg-background/85 shadow-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="surname" className="px-1 text-xs text-muted-foreground">
+                        Sobrenome
+                      </Label>
+                      <Input
+                        id="surname"
+                        autoComplete="family-name"
+                        required
+                        value={form.surname}
+                        onChange={set("surname")}
+                        onInvalid={(e) => e.currentTarget.setCustomValidity("Informe seu sobrenome.")}
+                        onInput={(e) => e.currentTarget.setCustomValidity("")}
                         className="h-10 rounded-xl bg-background/85 shadow-none"
                       />
                     </div>
