@@ -387,7 +387,7 @@ function StudioPage() {
                 <Button
                   type="button"
                   disabled={saving}
-                  key={em}
+                  key={em === "✨" ? <span className="relative"><Camera className="size-5" /><Plus className="absolute -right-1.5 -top-1.5 size-3 rounded-full bg-background" /></span> : em}
                   variant="ghost"
                   aria-label={`Ícone ${em}`}
                   aria-pressed={!photo && !form.photo_path && form.emoji === em}
