@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { CalendarX, Clock, MessageCircle, CheckCircle2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CalendarX, Clock, MessageCircle, CheckCircle2, CalendarDays, CalendarCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +29,8 @@ function AgendaPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"next" | "past">("next");
   const isPro = role === "professional";
+  const [dayFilter, setDayFilter] = useState<"all" | "today">("all");
+  const [busy, setBusy] = useState(false);
 
   const { data = [], isPending, isError, fetchStatus, refetch } = useQuery({
     queryKey: ["bookings", user?.id, role],
@@ -51,47 +53,59 @@ function AgendaPage() {
   const loading = isPending && !failed;
 
   const today = isoDate(new Date());
-  const list = data.filter((b) => (tab === "next" ? b.date >= today && b.status === "confirmed" : b.date < today || b.status !== "confirmed"));
+  const upcoming = data.filter(b => b.date >= today && b.status === "confirmed");
+  const history = data.filter(b => b.date < today || b.status !== "confirmed");
+  const list = tab === "next" ? upcoming.filter(b => dayFilter === "all" || b.date === today) : [...history].reverse();
   const revenue = data.filter((b) => b.status === "done").reduce((s, b) => s + Number(b.price), 0);
 
   const setStatus = async (id: string, status: "cancelled" | "done") => {
-    const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(status === "cancelled" ? "Agendamento cancelado" : "Marcado como concluído");
-    qc.invalidateQueries({ queryKey: ["bookings"] });
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+      if (error) throw error;
+      toast.success(status === "cancelled" ? "Agendamento cancelado" : "Marcado como concluído");
+      await qc.invalidateQueries({ queryKey: ["bookings"] });
+    } catch {
+      toast.error("Não foi possível atualizar o agendamento. Tente novamente.");
+    } finally { setBusy(false); }
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="text-3xl font-semibold">{isPro ? "Agenda do espaço" : "Meus agendamentos"}</h1>
-      {isPro && (
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <Stat label="Hoje" value={String(data.filter((b) => b.date === today && b.status === "confirmed").length)} />
-          <Stat label="Próximos" value={String(data.filter((b) => b.date >= today && b.status === "confirmed").length)} />
-          <div className="col-span-2">
-            <Stat label="Faturamento (concluídos)" value={brl(revenue)} />
-          </div>
+    <main className="mx-auto max-w-md space-y-4 px-4 pb-6 pt-4">
+      <section className="rounded-3xl border border-primary/10 bg-gradient-hero p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary"><CalendarDays className="size-6" /></span>
+          <div><h1 className="text-2xl font-semibold">{isPro ? "Agenda do espaço" : "Meus agendamentos"}</h1><p className="mt-1 text-xs text-muted-foreground">{isPro ? "Organize seus atendimentos" : "Acompanhe seus horários e serviços"}</p></div>
         </div>
-      )}
-      <div className="mt-8 inline-flex rounded-full bg-muted p-1">
-        {(["next", "past"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-5 py-2 text-sm font-semibold", tab === t ? "bg-card shadow-soft" : "text-muted-foreground")}>
+        <p className="mt-4 text-sm capitalize text-muted-foreground">{new Date().toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"})}</p>
+      </section>
+      {!loading && !failed && <div className="grid grid-cols-2 gap-2">
+        <Stat label="Hoje" value={String(upcoming.filter(b => b.date === today).length)} icon={<CalendarDays className="size-4" />} />
+        <Stat label="Próximos" value={String(upcoming.length)} icon={<CalendarCheck className="size-4" />} />
+        {isPro && <div className="col-span-2"><Stat label="Faturamento de atendimentos concluídos" value={brl(revenue)} icon={<Wallet className="size-4" />} /></div>}
+      </div>}
+      <div className="grid grid-cols-2 rounded-xl bg-muted p-1">
+        {(["next", "past"] as const).map(t => (
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={cn("rounded-lg px-2 py-2.5 text-sm font-semibold", tab === t ? "bg-card text-primary shadow-soft" : "text-muted-foreground")}>
             {t === "next" ? "Próximos" : "Histórico"}
           </button>
         ))}
       </div>
-
-      <div className="mt-6 space-y-3">
-        {loading && <p className="text-muted-foreground">Carregando…</p>}
+      {tab === "next" && <div className="flex gap-2">
+        {(["all","today"] as const).map(f => <button key={f} type="button" aria-pressed={dayFilter === f} onClick={() => setDayFilter(f)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium", dayFilter === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{f === "all" ? "Todos os dias" : "Hoje"}</button>)}
+      </div>}
+      <div className="space-y-3">
+        {loading && <div aria-busy="true" aria-label="Carregando agenda" className="space-y-3">{[0,1].map(i => <div key={i} className="h-36 animate-pulse rounded-2xl bg-muted" />)}</div>}
         {failed && <LoadError message="Não foi possível carregar sua agenda. Verifique a internet e tente de novo." onRetry={() => refetch()} />}
         {!loading && !failed && list.length === 0 && (
           <div className="rounded-3xl border border-dashed border-border p-10 text-center">
             <CalendarX className="mx-auto size-8 text-muted-foreground" />
-            <p className="mt-3 text-muted-foreground">Nada por aqui.</p>
+            <p className="mt-3 text-muted-foreground">{tab === "past" ? "Nenhum agendamento no histórico." : dayFilter === "today" ? "Nenhum agendamento para hoje." : "Nenhum agendamento próximo."}</p>
             {!isPro && <Button asChild variant="hero" className="mt-4"><Link to="/">Agendar agora</Link></Button>}
           </div>
         )}
-        {list.map((b) => {
+        {!loading && !failed && list.map((b, index) => {
           const d = new Date(b.date + "T12:00");
           const started = new Date(`${b.date}T${b.time}`) <= new Date();
           const who = isPro ? b.client?.full_name || "Cliente" : `${b.businesses?.emoji ?? ""} ${b.businesses?.name ?? ""}`.trim();
@@ -102,15 +116,17 @@ function AgendaPage() {
                 ? { label: "Cancelado", cls: "bg-muted text-muted-foreground" }
                 : { label: "Confirmado", cls: "bg-accent text-accent-foreground" };
           return (
-            <article key={b.id} className="animate-rise rounded-3xl border border-border bg-card p-4 shadow-soft">
-              <div className="flex items-start gap-4">
-                <div className="grid w-16 shrink-0 place-items-center rounded-2xl bg-accent py-2 text-accent-foreground">
+            <div key={b.id} className="space-y-2">
+            {(index === 0 || list[index - 1].date !== b.date) && <h2 className="px-1 text-xs font-semibold capitalize text-muted-foreground">{b.date === today ? "Hoje · " : ""}{d.toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"})}</h2>}
+            <article className="rounded-2xl border border-border bg-card p-3 shadow-soft">
+              <div className="flex items-start gap-3">
+                <div className="grid w-12 shrink-0 place-items-center rounded-2xl bg-accent py-2 text-accent-foreground">
                   <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { weekday: "short" })}</span>
                   <span className="font-display text-2xl font-semibold leading-none">{d.getDate()}</span>
                   <span className="text-xs uppercase">{d.toLocaleDateString("pt-BR", { month: "short" })}</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-1">
                     <p className="font-semibold">{b.service_name}</p>
                     <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold", status.cls)}>{status.label}</span>
                   </div>
@@ -131,7 +147,7 @@ function AgendaPage() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={!started}
+                    disabled={!started || busy}
                     title={started ? undefined : "Disponível depois do horário do atendimento"}
                     onClick={() => setStatus(b.id, "done")}
                   >
@@ -139,10 +155,11 @@ function AgendaPage() {
                   </Button>
                 )}
                 {b.status === "confirmed" && (
-                  <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Cancelar este agendamento? Essa ação não pode ser desfeita.")) setStatus(b.id, "cancelled"); }}>Cancelar</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} className="text-destructive" onClick={() => { if (window.confirm("Cancelar este agendamento? Essa ação não pode ser desfeita.")) setStatus(b.id, "cancelled"); }}>Cancelar</Button>
                 )}
               </div>
             </article>
+            </div>
           );
         })}
       </div>
@@ -150,9 +167,9 @@ function AgendaPage() {
   );
 }
 
-const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className="rounded-3xl border border-border bg-card p-5 shadow-soft">
-    <p className="text-sm text-muted-foreground">{label}</p>
-    <p className="font-display text-3xl font-semibold">{value}</p>
+const Stat = ({ label, value, icon }: { label: string; value: string; icon: ReactNode }) => (
+  <div className="rounded-2xl border border-border bg-card p-3 shadow-soft">
+    <div className="flex items-center gap-1.5 text-primary">{icon}<p className="text-xs text-muted-foreground">{label}</p></div>
+    <p className="mt-1 font-display text-2xl font-semibold">{value}</p>
   </div>
 );
