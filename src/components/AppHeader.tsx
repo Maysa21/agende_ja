@@ -10,55 +10,36 @@ export function AppHeader() {
   const name = profile?.full_name || user?.email || "";
   const initial = name.charAt(0).toUpperCase() || "?";
 
+  const avatar = typeof user?.user_metadata?.personal_avatar === "string" && user.user_metadata.personal_avatar.startsWith("data:image/jpeg;base64,") ? user.user_metadata.personal_avatar : null;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-lg">
-      <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
-        <Link to="/" className="flex min-w-0 items-center gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-warm text-primary-foreground shadow-glow">
-            <CalendarHeart className="size-4" />
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="flex h-14 items-center justify-between gap-3 px-4">
+        <Link to="/" className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-warm text-primary-foreground shadow-glow">
+            <CalendarHeart className="size-5" />
           </span>
           {user ? (
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold leading-tight">
-                Olá, {name.split(" ")[0]}
-              </span>
-              <span className="block text-xs text-muted-foreground">
+              <span className="block truncate text-sm font-semibold leading-tight">Olá, {name.split(" ")[0]}</span>
+              <span className="mt-0.5 flex items-center gap-1 text-[11px] leading-tight text-muted-foreground">
+                {role === "professional" ? <Store className="size-3 shrink-0 text-primary" /> : <UserRound className="size-3 shrink-0 text-primary" />}
                 {role === "professional" ? "Profissional" : "Cliente"}
               </span>
             </span>
-          ) : (
-            <span className="truncate font-display text-lg font-semibold">Agende Já</span>
-          )}
+          ) : <span className="truncate font-display text-lg font-semibold">Agende Já</span>}
         </Link>
         {user ? (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="rounded-full bg-accent text-accent-foreground"
-            >
-              <Link to="/conta" aria-label="Gerenciar minha conta" title="Gerenciar minha conta">
-                {initial}
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Sair"
-              onClick={async () => {
-                await supabase.auth.signOut();
-                navigate({ to: "/" });
-              }}
-            >
-              <LogOut />
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/conta" aria-label="Gerenciar minha conta" title="Minha conta" className="grid size-9 overflow-hidden place-items-center rounded-full border border-primary/20 bg-accent text-sm font-semibold text-accent-foreground">
+              {avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : initial}
+            </Link>
+            <span className="h-6 w-px bg-border" aria-hidden="true" />
+            <Button variant="ghost" size="icon" className="size-9 rounded-xl text-muted-foreground hover:text-primary" aria-label="Sair" title="Sair" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}>
+              <LogOut className="size-4" />
             </Button>
           </div>
-        ) : (
-          <Button asChild variant="hero" size="sm">
-            <Link to="/auth">Entrar</Link>
-          </Button>
-        )}
+        ) : <Button asChild variant="hero" size="sm"><Link to="/auth">Entrar</Link></Button>}
       </div>
     </header>
   );
