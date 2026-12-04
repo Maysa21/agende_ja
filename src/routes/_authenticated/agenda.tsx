@@ -117,7 +117,7 @@ function AgendaPage() {
                 : { label: "Confirmado", cls: "bg-accent text-accent-foreground" };
           return (
             <div key={b.id} className="space-y-2">
-            {(index === 0 || list[index - 1].date !== b.date) && <h2 className="px-1 text-xs font-semibold capitalize text-muted-foreground">{b.date === today ? "Hoje · " : ""}{d.toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"})}</h2>}
+            {(index === 0 || list[index - 1]?.date !== b.date) && <h2 className="px-1 text-xs font-semibold capitalize text-muted-foreground">{b.date === today ? "Hoje · " : ""}{d.toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"})}</h2>}
             <article className="rounded-2xl border border-border bg-card p-3 shadow-soft">
               <div className="flex items-start gap-3">
                 <div className="grid w-12 shrink-0 place-items-center rounded-2xl bg-accent py-2 text-accent-foreground">
