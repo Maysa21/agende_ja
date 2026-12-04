@@ -90,6 +90,9 @@ function StudioPage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 50, y: 50, zoom: 1 });
   const [cropPreview, setCropPreview] = useState<string | null>(null);
+  const [editingPhoto, setEditingPhoto] = useState(false);
+  const [imageSize, setImageSize] = useState({ w: 1, h: 1 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
   const photoInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [svc, setSvc] = useState({ name: "", duration: "30", price: "" });
@@ -296,6 +299,54 @@ function StudioPage() {
         </div>
       )}
 
+      {editingPhoto && preview && (
+        <div role="dialog" aria-modal="true" aria-label="Ajustar foto" className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col bg-neutral-950 text-white">
+          <div className="flex items-center justify-between p-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+            <button type="button" onClick={() => { setEditingPhoto(false); setPhoto(null); pointers.current.clear(); }} className="p-2">Cancelar</button>
+            <span className="font-semibold">Ajustar foto</span>
+            <button type="button" onClick={() => { setEditingPhoto(false); pointers.current.clear(); }} className="p-2 font-semibold text-green-400">Concluir</button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-4">
+            <div className="relative aspect-square w-full max-w-[320px] touch-none select-none overflow-hidden bg-black"
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }}
+              onPointerUp={(e) => pointers.current.delete(e.pointerId)}
+              onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
+              onLostPointerCapture={(e) => pointers.current.delete(e.pointerId)}
+              onPointerMove={(e) => {
+                const previous = pointers.current.get(e.pointerId);
+                if (!previous) return;
+                const other = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)?.[1];
+                pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                const width = e.currentTarget.clientWidth;
+                const dx = e.clientX - previous.x, dy = e.clientY - previous.y;
+                setCrop((c) => {
+                  const clamp = (v: number) => Math.max(0, Math.min(100, v));
+                  if (other) {
+                    const before = Math.hypot(previous.x - other.x, previous.y - other.y);
+                    const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+                    return { ...c, zoom: Math.max(1, Math.min(3, c.zoom * after / Math.max(1, before))) };
+                  }
+                  const base = Math.min(imageSize.w, imageSize.h);
+                  const extraX = width * (imageSize.w / base * c.zoom - 1);
+                  const extraY = width * (imageSize.h / base * c.zoom - 1);
+                  return { ...c, x: extraX > 0 ? clamp(c.x - dx / extraX * 100) : c.x, y: extraY > 0 ? clamp(c.y - dy / extraY * 100) : c.y };
+                });
+              }}>
+              <img src={preview} alt="Foto para enquadrar" draggable={false}
+                onLoad={(e) => setImageSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                className="pointer-events-none absolute max-w-none"
+                style={{ width: `${imageSize.w / Math.min(imageSize.w, imageSize.h) * crop.zoom * 100}%`, height: `${imageSize.h / Math.min(imageSize.w, imageSize.h) * crop.zoom * 100}%`, left: `${-(imageSize.w / Math.min(imageSize.w, imageSize.h) * crop.zoom - 1) * crop.x}%`, top: `${-(imageSize.h / Math.min(imageSize.w, imageSize.h) * crop.zoom - 1) * crop.y}%` }} />
+              <div className="pointer-events-none absolute inset-0 rounded-full border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.65)]" />
+            </div>
+            <p className="text-center text-sm text-white/80">Arraste a foto e use dois dedos para aproximar ou afastar.</p>
+            <div className="flex items-center gap-5">
+              <button type="button" aria-label="Afastar" className="rounded-full border border-white/50 px-4 py-2" onClick={() => setCrop(c => ({ ...c, zoom: Math.max(1, c.zoom - .2) }))}>−</button>
+              <button type="button" className="text-sm" onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })}>Centralizar</button>
+              <button type="button" aria-label="Aproximar" className="rounded-full border border-white/50 px-4 py-2" onClick={() => setCrop(c => ({ ...c, zoom: Math.min(3, c.zoom + .2) }))}>+</button>
+            </div>
+          </div>
+        </div>
+      )}
       <form onSubmit={save} className="min-w-0">
         <section className={cn("space-y-5 py-6", view === "details" && tab !== "perfil" && "hidden")}>
           <h2 className="flex items-center gap-2 text-xl font-semibold">
@@ -311,22 +362,10 @@ function StudioPage() {
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
-                try { validateBusinessPhoto(file); setCrop({ x: 50, y: 50, zoom: 1 }); setPhoto(file); }
+                try { validateBusinessPhoto(file); setCrop({ x: 50, y: 50, zoom: 1 }); setPhoto(file); setEditingPhoto(true); }
                 catch (error) { toast.error(error instanceof Error ? error.message : "Foto inválida."); }
               }} />
-            {photo && <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-              <p className="text-sm font-semibold">Ajustar enquadramento</p>
-              <p className="text-xs text-muted-foreground">Use os controles para centralizar a parte da foto que deseja mostrar.</p>
-              {([["zoom", "Aproximar", 1, 3, 0.05], ["x", "Esquerda / direita", 0, 100, 1], ["y", "Cima / baixo", 0, 100, 1]] as const).map(([key, label, min, max, step]) => (
-                <label key={key} className="block space-y-1 text-sm">
-                  <span>{label}</span>
-                  <input type="range" min={min} max={max} step={step} value={crop[key]} disabled={saving}
-                    onChange={(e) => setCrop((c) => ({ ...c, [key]: Number(e.target.value) }))}
-                    className="block w-full accent-primary" />
-                </label>
-              ))}
-              <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })}>Restaurar enquadramento</Button>
-            </div>}
+            {photo && <Button type="button" variant="outline" className="w-full" disabled={saving} onClick={() => setEditingPhoto(true)}>Ajustar enquadramento</Button>}
             <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WebP, até 5 MB.</p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" disabled={saving} className="min-w-0 flex-1" onClick={() => photoInput.current?.click()}>
