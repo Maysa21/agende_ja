@@ -365,7 +365,6 @@ function StudioPage() {
                 try { validateBusinessPhoto(file); setCrop({ x: 50, y: 50, zoom: 1 }); setPhoto(file); setEditingPhoto(true); }
                 catch (error) { toast.error(error instanceof Error ? error.message : "Foto inválida."); }
               }} />
-            {photo && <Button type="button" variant="outline" className="w-full" disabled={saving} onClick={() => setEditingPhoto(true)}>Ajustar enquadramento</Button>}
             <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WebP, até 5 MB.</p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" disabled={saving} className="min-w-0 flex-1" onClick={() => photoInput.current?.click()}>
