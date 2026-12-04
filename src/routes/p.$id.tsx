@@ -32,7 +32,7 @@ function BusinessPage() {
   const { user, role } = useAuth();
   const navigate = useNavigate();
   const [serviceId, setServiceId] = useState<string | null>(null);
-  const [date, setDate] = useState(() => isoDate(new Date()));
+  const [date, setDate] = useState("");
   const [time, setTime] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -60,6 +60,7 @@ function BusinessPage() {
 
   const { data: busy = [], refetch, isPending: busyPending, isError: busyIsError, fetchStatus: busyFetch } = useQuery({
     queryKey: ["busy", id, date],
+    enabled: !!service && !!date,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_busy_slots", { _business_id: id, _date: date });
       if (error) throw error;
@@ -71,7 +72,7 @@ function BusinessPage() {
   const busyError = busyIsError || (busyPending && busyFetch === "paused");
   const busyLoading = busyPending && !busyError;
 
-  const dayOpen = biz ? biz.days.includes(new Date(date + "T12:00").getDay()) : false;
+  const dayOpen = biz && date ? biz.days.includes(new Date(date + "T12:00").getDay()) : false;
   const now = new Date();
   const slots =
     biz && service && dayOpen
@@ -159,7 +160,7 @@ function BusinessPage() {
           </div>
         </header>
 
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-2 text-center text-xs font-medium">{["Serviço", "Data", "Horário"].map((label, i) => <div key={label} className={cn("flex items-center justify-center gap-1 rounded-lg py-2", (i === 0 && !service || i === 1 && service && !time || i === 2 && time) ? "bg-card text-primary" : "text-muted-foreground")}><span>{i === 0 && service || i === 1 && time ? "✓" : i + 1}</span>{label}</div>)}</div>
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-2 text-center text-xs font-medium">{["Serviço", "Data", "Horário"].map((label, i) => <div key={label} className={cn("flex items-center justify-center gap-1 rounded-lg py-2", (i === 0 && !service || i === 1 && service && !date || i === 2 && date) ? "bg-card text-primary" : "text-muted-foreground")}><span>{i === 0 && service || i === 1 && date || i === 2 && time ? "✓" : i + 1}</span>{label}</div>)}</div>
         <section className="rounded-2xl border border-border bg-card p-4">
           <h2 className="text-lg font-semibold">1. Escolha o serviço</h2>
           <p className="mt-1 text-xs text-muted-foreground">Selecione o atendimento desejado.</p>
@@ -167,7 +168,7 @@ function BusinessPage() {
             {services.map((s) => (
               <button
                 key={s.id}
-                type="button" aria-pressed={serviceId === s.id} disabled={saving} onClick={() => { setServiceId(s.id); setTime(null); }}
+                type="button" aria-pressed={serviceId === s.id} disabled={saving} onClick={() => { if (serviceId !== s.id) { setServiceId(s.id); setDate(""); setTime(null); } }}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-all",
                   serviceId === s.id ? "border-primary bg-accent/40" : "border-border hover:border-primary/40",
@@ -184,7 +185,7 @@ function BusinessPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-4">
+        {service && <section className="rounded-2xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-primary" /> 2. Escolha o dia</h2>
           <p className="mt-1 text-xs text-muted-foreground">Deslize para ver mais datas.</p>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
@@ -195,7 +196,7 @@ function BusinessPage() {
                 <button
                   key={iso}
                   disabled={!open || saving} aria-pressed={date === iso}
-                  onClick={() => { setDate(iso); setTime(null); }}
+                  onClick={() => { if (date !== iso) { setDate(iso); setTime(null); } }}
                   className={cn(
                     "flex w-14 shrink-0 flex-col items-center rounded-xl border py-2 transition-all disabled:opacity-35",
                     date === iso ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/40",
@@ -208,9 +209,9 @@ function BusinessPage() {
               );
             })}
           </div>
-        </section>
+        </section>}
 
-        <section className="rounded-2xl border border-border bg-card p-4">
+        {service && date && <section className="rounded-2xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Clock className="size-5 text-primary" /> 3. Horários disponíveis</h2>
           {!service ? (
             <p className="mt-3 text-muted-foreground">Escolha um serviço para ver os horários.</p>
@@ -238,10 +239,10 @@ function BusinessPage() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
       </div>
 
-      <aside className="rounded-2xl border border-primary/20 bg-card p-4 shadow-soft">
+      {service && date && time && <aside className="rounded-2xl border border-primary/20 bg-card p-4 shadow-soft">
         <h3 className="text-xl font-semibold">Resumo do agendamento</h3>
         <p className="mt-1 text-xs text-muted-foreground">Confira os dados antes de confirmar.</p>
         <dl className="mt-4 space-y-3 text-sm">
@@ -268,7 +269,7 @@ function BusinessPage() {
             <Check /> {saving ? "Confirmando…" : "Confirmar agendamento"}
           </Button>
         )}
-      </aside>
+      </aside>}
     </main>
   );
 }
