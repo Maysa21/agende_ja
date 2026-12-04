@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Check, Clock, MapPin, MessageCircle, Star, ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,19 @@ function BusinessPage() {
   const [time, setTime] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const dayRef = useRef<HTMLElement>(null);
+  const timeRef = useRef<HTMLElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const target = time ? summaryRef.current : date ? timeRef.current : serviceId ? dayRef.current : null;
+    if (!target) return;
+    const frame = requestAnimationFrame(() => target.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [serviceId, date, time]);
+
 
   const { data: biz, isError: bizError, isPending: bizPending, fetchStatus: bizFetch, refetch: refetchBiz } = useQuery({
     queryKey: ["business", id],
@@ -185,7 +198,7 @@ function BusinessPage() {
           </div>
         </section>
 
-        {service && <section className="rounded-2xl border border-border bg-card p-4">
+        {service && <section ref={dayRef} className="scroll-mt-24 rounded-2xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-primary" /> 2. Escolha o dia</h2>
           <p className="mt-1 text-xs text-muted-foreground">Deslize para ver mais datas.</p>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
@@ -211,7 +224,7 @@ function BusinessPage() {
           </div>
         </section>}
 
-        {service && date && <section className="rounded-2xl border border-border bg-card p-4">
+        {service && date && <section ref={timeRef} className="scroll-mt-24 rounded-2xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Clock className="size-5 text-primary" /> 3. Horários disponíveis</h2>
           {!service ? (
             <p className="mt-3 text-muted-foreground">Escolha um serviço para ver os horários.</p>
@@ -242,7 +255,7 @@ function BusinessPage() {
         </section>}
       </div>
 
-      {service && date && time && <aside className="rounded-2xl border border-primary/20 bg-card p-4 shadow-soft">
+      {service && date && time && <aside ref={summaryRef} className="scroll-mt-24 rounded-2xl border border-primary/20 bg-card p-4 shadow-soft">
         <h3 className="text-xl font-semibold">Resumo do agendamento</h3>
         <p className="mt-1 text-xs text-muted-foreground">Confira os dados antes de confirmar.</p>
         <dl className="mt-4 space-y-3 text-sm">
