@@ -16,9 +16,6 @@ export function AppHeader() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="flex h-14 items-center justify-between gap-3 px-4">
         <Link to="/" className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-warm text-primary-foreground shadow-glow">
-            <CalendarHeart className="size-5" />
-          </span>
           {user ? (
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold leading-tight">Olá, {name.split(" ")[0]}</span>
