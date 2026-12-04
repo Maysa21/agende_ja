@@ -35,6 +35,7 @@ function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [changing, setChanging] = useState(false);
   const [switching, setSwitching] = useState<AccountType | null>(null);
+  const [pendingType, setPendingType] = useState<AccountType | null>(null);
   const queryClient = useQueryClient();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -137,7 +138,7 @@ function AccountPage() {
             aria-pressed={role === "client"}
             disabled={switching !== null}
             className="h-12 min-w-0"
-            onClick={() => switchType("client")}
+            onClick={() => { if (role !== "client") setPendingType("client"); }}
           >
             {switching === "client" ? <LoaderCircle className="animate-spin" /> : <UserRound />}
             Cliente
@@ -148,7 +149,7 @@ function AccountPage() {
             aria-pressed={role === "professional"}
             disabled={switching !== null}
             className="h-12 min-w-0"
-            onClick={() => switchType("professional")}
+            onClick={() => { if (role !== "professional") setPendingType("professional"); }}
           >
             {switching === "professional" ? <LoaderCircle className="animate-spin" /> : <Store />}
             Profissional
@@ -234,6 +235,18 @@ function AccountPage() {
         <p className="text-sm text-muted-foreground">A exclusão é permanente e remove seu espaço, serviços, agendamentos e conversas associados.</p>
         <Button type="button" variant="destructive" className="h-11 w-full" disabled={saving || changing || switching !== null} onClick={() => setDeleteOpen(true)}><Trash2 /> Excluir minha conta</Button>
       </section>
+      <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null); }}>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Alterar tipo de conta?</AlertDialogTitle>
+            <AlertDialogDescription>Você deseja mudar sua conta para {pendingType === "professional" ? "profissional" : "cliente"}?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setPendingType(null)}>Não</Button>
+            <Button type="button" onClick={() => { const next = pendingType; setPendingType(null); if (next) void switchType(next); }}>Sim</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={deleteOpen} onOpenChange={(open) => { if (!deleting) setDeleteOpen(open); }}>
         <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
           <AlertDialogHeader>
