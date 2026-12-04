@@ -38,7 +38,7 @@ function AccountPage() {
   const [changing, setChanging] = useState(false);
   const [switching, setSwitching] = useState<AccountType | null>(null);
   const [pendingType, setPendingType] = useState<AccountType | null>(null);
-  const [page, setPage] = useState<"menu" | "personal" | "security" | "type" | "delete">("menu");
+  const [page, setPage] = useState<"menu" | "personal" | "security" | "delete">("menu");
   const queryClient = useQueryClient();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -133,10 +133,37 @@ function AccountPage() {
         </div>
       </div>
 
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-labelledby="account-type-title">
+        <h2 id="account-type-title" className="flex items-center gap-2 text-lg font-semibold"><ArrowLeftRight className="size-5 text-primary" /> Tipo de conta</h2><p className="text-xs text-muted-foreground">Alterne entre os modos cliente e profissional.</p>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de conta">
+          <Button
+            type="button"
+            variant={role === "client" ? "default" : "outline"}
+            aria-pressed={role === "client"}
+            disabled={switching !== null}
+            className="h-12 min-w-0"
+            onClick={() => { if (role !== "client") setPendingType("client"); }}
+          >
+            {switching === "client" ? <LoaderCircle className="animate-spin" /> : <UserRound />}
+            Cliente
+          </Button>
+          <Button
+            type="button"
+            variant={role === "professional" ? "default" : "outline"}
+            aria-pressed={role === "professional"}
+            disabled={switching !== null}
+            className="h-12 min-w-0"
+            onClick={() => { if (role !== "professional") setPendingType("professional"); }}
+          >
+            {switching === "professional" ? <LoaderCircle className="animate-spin" /> : <Store />}
+            Profissional
+          </Button>
+        </div>
+      </section>
+
         <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
           {([
             ["personal", "Dados pessoais", "Nome, telefone e e-mail", UserRound],
-            ["type", "Tipo de conta", "Cliente ou profissional", ArrowLeftRight],
             ["security", "Segurança", "Alterar sua senha", LockKeyhole],
             ["delete", "Excluir conta", "Gerenciar exclusão permanente", Trash2],
           ] as const).map(([key, title, description, Icon]) => (
@@ -152,7 +179,7 @@ function AccountPage() {
 
       </> : <>
         <Button type="button" variant="ghost" size="sm" disabled={saving || changing || switching !== null || deleting} onClick={() => { setPage("menu"); setPassword(""); setConfirmation(""); setShowPassword(false); setShowConfirmation(false); if (profile) setForm({ name: profile.full_name, phone: profile.phone }); }}><ArrowLeft /> Voltar</Button>
-        <h1 className="text-2xl font-semibold">{({ personal: "Dados pessoais", type: "Tipo de conta", security: "Segurança", delete: "Excluir conta" })[page]}</h1>
+        <h1 className="text-2xl font-semibold">{({ personal: "Dados pessoais", security: "Segurança", delete: "Excluir conta" })[page]}</h1>
         {page === "personal" && (
       <form onSubmit={save} className="space-y-4 rounded-2xl border border-border bg-card p-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Settings2 className="size-5 text-primary" /> Dados pessoais</h2>
@@ -193,35 +220,6 @@ function AccountPage() {
           {saving ? "Salvando…" : "Salvar dados"}
         </Button>
       </form>
-        )}
-        {page === "type" && (
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-labelledby="account-type-title">
-        <h2 id="account-type-title" className="flex items-center gap-2 text-lg font-semibold"><ArrowLeftRight className="size-5 text-primary" /> Tipo de conta</h2><p className="text-xs text-muted-foreground">Alterne entre os modos cliente e profissional.</p>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de conta">
-          <Button
-            type="button"
-            variant={role === "client" ? "default" : "outline"}
-            aria-pressed={role === "client"}
-            disabled={switching !== null}
-            className="h-12 min-w-0"
-            onClick={() => { if (role !== "client") setPendingType("client"); }}
-          >
-            {switching === "client" ? <LoaderCircle className="animate-spin" /> : <UserRound />}
-            Cliente
-          </Button>
-          <Button
-            type="button"
-            variant={role === "professional" ? "default" : "outline"}
-            aria-pressed={role === "professional"}
-            disabled={switching !== null}
-            className="h-12 min-w-0"
-            onClick={() => { if (role !== "professional") setPendingType("professional"); }}
-          >
-            {switching === "professional" ? <LoaderCircle className="animate-spin" /> : <Store />}
-            Profissional
-          </Button>
-        </div>
-      </section>
         )}
         {page === "security" && (
       <form onSubmit={changePassword} className="space-y-4 rounded-2xl border border-border bg-card p-4">
