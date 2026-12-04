@@ -130,30 +130,33 @@ function BusinessPage() {
     <main className="mx-auto max-w-md space-y-4 px-4 pb-6 pt-4">
       <div className="min-w-0 space-y-4">
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground"><ArrowLeft className="size-4" /> Voltar</Link>
-        <header className="flex flex-wrap items-start gap-3 rounded-3xl border border-primary/10 bg-gradient-hero p-4">
-          <div className="size-16 shrink-0 overflow-hidden rounded-2xl bg-card">{biz.photo_path ? <BusinessPhoto path={biz.photo_path} name={biz.name} emoji={biz.emoji} className="!h-full !w-full !aspect-square" /> : <span className="grid size-full place-items-center text-3xl">{biz.emoji}</span>}</div>
-          <div className="min-w-0 flex-1 basis-40">
-            <h1 className="break-words text-xl font-semibold">{biz.name}</h1>
-            <p className="text-muted-foreground">{biz.category}</p>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1"><Star className="size-4 fill-primary text-primary" /> {Number(biz.rating).toFixed(1)}</span>
-              {biz.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {biz.location}</span>}
-              <span className="flex items-center gap-1"><Clock className="size-4" /> {biz.opens_at.slice(0, 5)}–{biz.closes_at.slice(0, 5)} · {biz.days.map((d) => WEEKDAYS[d]).join(", ")}</span>
+        <header className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+          <div className="flex items-center gap-3 bg-gradient-hero p-4">
+            <div className="size-16 shrink-0 overflow-hidden rounded-2xl border border-border/50 bg-card">
+              {biz.photo_path ? <BusinessPhoto path={biz.photo_path} name={biz.name} emoji={biz.emoji} className="!h-full !w-full !aspect-square" /> : <span className="grid size-full place-items-center text-3xl">{biz.emoji}</span>}
             </div>
-            {biz.bio && <p className="mt-3">{biz.bio}</p>}
-            {mapHref && (
-              <Button asChild variant="outline" size="sm" className="mt-3">
-                <a href={mapHref} target="_blank" rel="noopener noreferrer">
-                  <MapPin /> Ver no mapa
-                </a>
-              </Button>
-            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-xl font-semibold leading-tight">{biz.name}</h1>
+              <p className="mt-1 text-xs text-muted-foreground">{biz.category}</p>
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-card px-2 py-1 text-xs font-semibold"><Star className="size-3.5 fill-primary text-primary" /> {Number(biz.rating).toFixed(1)}</span>
+            </div>
           </div>
-          {user && role === "client" && biz.owner_id && (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/chat" search={{ b: biz.id }}><MessageCircle /> Chat</Link>
-            </Button>
-          )}
+          <div className="space-y-3 p-4">
+            {biz.bio && <p className="break-words text-sm leading-relaxed">{biz.bio}</p>}
+            <div className="flex items-start gap-3 rounded-xl bg-muted/50 p-3">
+              <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">Horário de funcionamento</p>
+                <p className="mt-0.5 text-sm font-semibold">{biz.opens_at.slice(0, 5)} às {biz.closes_at.slice(0, 5)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{biz.days.map(d => WEEKDAYS[d]).join(" · ")}</p>
+              </div>
+            </div>
+            {biz.location && <div className="flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0 text-primary" /><span className="break-words">{biz.location}</span></div>}
+            {(mapHref || (user && role === "client" && biz.owner_id)) && <div className="flex gap-2">
+              {mapHref && <Button asChild variant="outline" size="sm" className="flex-1 rounded-xl"><a href={mapHref} target="_blank" rel="noopener noreferrer"><MapPin /> Ver no mapa</a></Button>}
+              {user && role === "client" && biz.owner_id && <Button asChild variant="outline" size="sm" className="flex-1 rounded-xl"><Link to="/chat" search={{ b: biz.id }}><MessageCircle /> Conversar</Link></Button>}
+            </div>}
+          </div>
         </header>
 
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-2 text-center text-xs font-medium">{["Serviço", "Data", "Horário"].map((label, i) => <div key={label} className={cn("flex items-center justify-center gap-1 rounded-lg py-2", (i === 0 && !service || i === 1 && service && !time || i === 2 && time) ? "bg-card text-primary" : "text-muted-foreground")}><span>{i === 0 && service || i === 1 && time ? "✓" : i + 1}</span>{label}</div>)}</div>
