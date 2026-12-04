@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2 } from "lucide-react";
+import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2, ChevronRight, Eye, EyeOff, Settings2, ArrowLeftRight } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -32,6 +32,8 @@ function AccountPage() {
   const [form, setForm] = useState({ name: "", phone: "" });
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [saving, setSaving] = useState(false);
   const [changing, setChanging] = useState(false);
   const [switching, setSwitching] = useState<AccountType | null>(null);
@@ -116,21 +118,20 @@ function AccountPage() {
   };
 
   return (
-    <main className="min-w-0 px-5 py-6">
-      <h1 className="text-3xl font-semibold">Minha conta</h1>
-      <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border pb-6">
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
-          <UserRound className="size-6" />
+    <main className="min-w-0 space-y-4 px-4 py-6">
+      <div><h1 className="text-3xl font-semibold">Minha conta</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie seu perfil e suas preferências.</p></div>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-gradient-warm text-xl font-semibold text-primary-foreground">
+          {(profile?.full_name || user.email || "?").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?"}
         </span>
         <div className="min-w-0">
-          <p className="break-words font-semibold">{profile?.full_name || "Minha conta"}</p>
-          <p className="text-sm text-muted-foreground">
-            {role === "professional" ? "Profissional" : "Cliente"}
-          </p>
+          <p className="break-words text-lg font-semibold">{profile?.full_name || "Minha conta"}</p>
+          <p className="mt-1 break-all text-xs text-muted-foreground">{user.email}</p>
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">{role === "professional" ? <Store className="size-3" /> : <UserRound className="size-3" />}{role === "professional" ? "Profissional" : "Cliente"}</span>
         </div>
       </div>
-      <section className="space-y-4 border-b border-border py-6" aria-labelledby="account-type-title">
-        <h2 id="account-type-title" className="text-xl font-semibold">Tipo de conta</h2>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-labelledby="account-type-title">
+        <h2 id="account-type-title" className="flex items-center gap-2 text-lg font-semibold"><ArrowLeftRight className="size-5 text-primary" /> Tipo de conta</h2><p className="text-xs text-muted-foreground">Alterne entre os modos cliente e profissional.</p>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de conta">
           <Button
             type="button"
@@ -156,8 +157,9 @@ function AccountPage() {
           </Button>
         </div>
       </section>
-      <form onSubmit={save} className="space-y-5 py-6">
-        <h2 className="text-xl font-semibold">Dados pessoais</h2>
+      {role === "professional" && <Link to="/estudio" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4"><Store className="size-6 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block font-semibold">Meu espaço</span><span className="block text-xs text-muted-foreground">Gerencie seu perfil, serviços e horários.</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></Link>}
+      <form onSubmit={save} className="space-y-4 rounded-2xl border border-border bg-card p-4">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><Settings2 className="size-5 text-primary" /> Dados pessoais</h2>
         <div className="space-y-2">
           <Label htmlFor="account-name">Nome completo</Label>
           <Input
@@ -195,45 +197,51 @@ function AccountPage() {
           {saving ? "Salvando…" : "Salvar dados"}
         </Button>
       </form>
-      <form onSubmit={changePassword} className="space-y-5 border-t border-border py-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+      <form onSubmit={changePassword} className="space-y-4 rounded-2xl border border-border bg-card p-4">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
           <LockKeyhole className="size-5 text-primary" />
           Segurança
         </h2>
         <div className="space-y-2">
           <Label htmlFor="new-password">Nova senha</Label>
+          <div className="relative">
           <Input
             id="new-password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             required
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-11"
+            className="h-11 pr-12"
           />
+            <button type="button" className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+          </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>
+          <div className="relative">
           <Input
             id="confirm-password"
-            type="password"
+            type={showConfirmation ? "text" : "password"}
             autoComplete="new-password"
             required
             minLength={6}
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
-            className="h-11"
+            className="h-11 pr-12"
           />
+            <button type="button" className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground" aria-label={showConfirmation ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowConfirmation(v => !v)}>{showConfirmation ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+          </div>
         </div>
         <Button type="submit" variant="outline" disabled={changing} className="h-11 w-full">
           {changing ? "Alterando…" : "Alterar senha"}
         </Button>
       </form>
-      <section className="space-y-4 border-t border-border py-6">
-        <h2 className="text-xl font-semibold">Excluir conta</h2>
+      <section className="space-y-3 rounded-2xl border border-destructive/20 bg-card p-4">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-destructive"><Trash2 className="size-4" /> Excluir conta</h2>
         <p className="text-sm text-muted-foreground">A exclusão é permanente e remove seu espaço, serviços, agendamentos e conversas associados.</p>
-        <Button type="button" variant="destructive" className="h-11 w-full" disabled={saving || changing || switching !== null} onClick={() => setDeleteOpen(true)}><Trash2 /> Excluir minha conta</Button>
+        <Button type="button" variant="outline" className="h-11 w-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={saving || changing || switching !== null} onClick={() => setDeleteOpen(true)}><Trash2 /> Excluir minha conta</Button>
       </section>
       <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null); }}>
         <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
