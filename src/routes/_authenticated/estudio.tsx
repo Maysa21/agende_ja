@@ -387,9 +387,9 @@ function StudioPage() {
                 <Button
                   type="button"
                   disabled={saving}
-                  key={em === "✨" ? <span className="relative"><Camera className="size-5" /><Plus className="absolute -right-1.5 -top-1.5 size-3 rounded-full bg-background" /></span> : em}
+                  key={em}
                   variant="ghost"
-                  aria-label={`Ícone ${em}`}
+                  aria-label={em === "✨" ? "Ícone de câmera" : `Ícone ${em}`}
                   aria-pressed={!photo && !form.photo_path && form.emoji === em}
                   onClick={() => { setPhoto(null); setForm((f) => ({ ...f, emoji: em, photo_path: null })); }}
                   className={cn(
@@ -397,7 +397,7 @@ function StudioPage() {
                     !photo && !form.photo_path && form.emoji === em ? "bg-accent ring-2 ring-primary" : "bg-muted",
                   )}
                 >
-                  {em}
+                  {em === "✨" ? <span className="relative"><Camera className="size-5" /><Plus className="absolute -right-1.5 -top-1.5 size-3 rounded-full bg-background" /></span> : em}
                 </Button>
               ))}
             </div>
