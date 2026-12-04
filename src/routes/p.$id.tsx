@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Check, Clock, MapPin, MessageCircle, Star } from "lucide-react";
+import { Check, Clock, MapPin, MessageCircle, Star, ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,8 +85,9 @@ function BusinessPage() {
         })
       : [];
 
+  const canBook = !!service && !!time && slots.includes(time) && !busyLoading && !busyError && dayOpen;
   const book = async () => {
-    if (!user || !service || !time || !biz) return;
+    if (!user || role !== "client" || !service || !time || !biz || !canBook || saving) return;
     setSaving(true);
     const { error } = await supabase.from("bookings").insert({
       business_id: biz.id,
@@ -106,7 +107,7 @@ function BusinessPage() {
         ? "Este horário acabou de ser reservado. Escolha outro."
         : /failed to fetch|network/i.test(error.message)
         ? "Sem conexão. Verifique a internet e tente de novo."
-        : error.message,
+        : "Não foi possível confirmar o agendamento. Tente novamente.",
       );
     refetch();
     setTime(null);
@@ -126,15 +127,15 @@ function BusinessPage() {
   if (!biz) return <main className="mx-auto  px-4 py-6 text-muted-foreground">Carregando…</main>;
 
   return (
-    <main className="mx-auto grid  gap-8 px-4 py-6">
-      <div className="min-w-0 space-y-8">
-        {biz.photo_path && <BusinessPhoto path={biz.photo_path} name={biz.name} emoji={biz.emoji} />}
-        <header className="flex animate-rise flex-wrap items-start gap-5 rounded-3xl bg-gradient-hero p-6">
-          <span className="grid size-20 shrink-0 place-items-center rounded-3xl bg-card text-5xl shadow-soft">{biz.emoji}</span>
+    <main className="mx-auto max-w-md space-y-4 px-4 pb-6 pt-4">
+      <div className="min-w-0 space-y-4">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground"><ArrowLeft className="size-4" /> Voltar</Link>
+        <header className="flex flex-wrap items-start gap-3 rounded-3xl border border-primary/10 bg-gradient-hero p-4">
+          <div className="size-16 shrink-0 overflow-hidden rounded-2xl bg-card">{biz.photo_path ? <BusinessPhoto path={biz.photo_path} name={biz.name} emoji={biz.emoji} className="!h-full !w-full !aspect-square" /> : <span className="grid size-full place-items-center text-3xl">{biz.emoji}</span>}</div>
           <div className="min-w-0 flex-1 basis-40">
-            <h1 className="break-words text-3xl font-semibold">{biz.name}</h1>
+            <h1 className="break-words text-xl font-semibold">{biz.name}</h1>
             <p className="text-muted-foreground">{biz.category}</p>
-            <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><Star className="size-4 fill-primary text-primary" /> {Number(biz.rating).toFixed(1)}</span>
               {biz.location && <span className="flex items-center gap-1"><MapPin className="size-4" /> {biz.location}</span>}
               <span className="flex items-center gap-1"><Clock className="size-4" /> {biz.opens_at.slice(0, 5)}–{biz.closes_at.slice(0, 5)} · {biz.days.map((d) => WEEKDAYS[d]).join(", ")}</span>
@@ -149,37 +150,40 @@ function BusinessPage() {
             )}
           </div>
           {user && role === "client" && biz.owner_id && (
-            <Button asChild variant="urgent" size="sm">
+            <Button asChild variant="outline" size="sm">
               <Link to="/chat" search={{ b: biz.id }}><MessageCircle /> Chat</Link>
             </Button>
           )}
         </header>
 
-        <section>
-          <h2 className="text-2xl font-semibold">1. Escolha o serviço</h2>
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-2 text-center text-xs font-medium">{["Serviço", "Data", "Horário"].map((label, i) => <div key={label} className={cn("flex items-center justify-center gap-1 rounded-lg py-2", (i === 0 && !service || i === 1 && service && !time || i === 2 && time) ? "bg-card text-primary" : "text-muted-foreground")}><span>{i === 0 && service || i === 1 && time ? "✓" : i + 1}</span>{label}</div>)}</div>
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">1. Escolha o serviço</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Selecione o atendimento desejado.</p>
           <div className="mt-4 grid gap-3">
             {services.map((s) => (
               <button
                 key={s.id}
-                onClick={() => { setServiceId(s.id); setTime(null); }}
+                type="button" aria-pressed={serviceId === s.id} disabled={saving} onClick={() => { setServiceId(s.id); setTime(null); }}
                 className={cn(
-                  "flex items-center justify-between rounded-2xl border-2 bg-card p-4 text-left transition-all",
-                  serviceId === s.id ? "border-primary shadow-glow" : "border-border hover:border-primary/40",
+                  "flex items-center justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-all",
+                  serviceId === s.id ? "border-primary bg-accent/40" : "border-border hover:border-primary/40",
                 )}
               >
                 <div>
                   <p className="font-semibold">{s.name}</p>
                   <p className="text-sm text-muted-foreground">{s.duration} min</p>
                 </div>
-                <span className="font-display text-lg font-semibold">{brl(Number(s.price))}</span>
+                <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">{brl(Number(s.price))}{serviceId === s.id ? <Check className="size-4 text-primary" /> : <ChevronRight className="size-4 text-muted-foreground" />}</span>
               </button>
             ))}
             {services.length === 0 && <p className="text-muted-foreground">Nenhum serviço cadastrado ainda.</p>}
           </div>
         </section>
 
-        <section>
-          <h2 className="text-2xl font-semibold">2. Escolha o dia</h2>
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-primary" /> 2. Escolha o dia</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Deslize para ver mais datas.</p>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
             {days.map((d) => {
               const iso = isoDate(d);
@@ -187,23 +191,24 @@ function BusinessPage() {
               return (
                 <button
                   key={iso}
-                  disabled={!open}
+                  disabled={!open || saving} aria-pressed={date === iso}
                   onClick={() => { setDate(iso); setTime(null); }}
                   className={cn(
-                    "flex w-16 shrink-0 flex-col items-center rounded-2xl border-2 py-3 transition-all disabled:opacity-35",
+                    "flex w-14 shrink-0 flex-col items-center rounded-xl border py-2 transition-all disabled:opacity-35",
                     date === iso ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/40",
                   )}
                 >
                   <span className="text-xs uppercase">{WEEKDAYS[d.getDay()]}</span>
                   <span className="font-display text-2xl font-semibold">{d.getDate()}</span>
+                  <span className="text-[10px] uppercase">{d.toLocaleDateString("pt-BR", {month:"short"})}</span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section>
-          <h2 className="text-2xl font-semibold">3. Horários disponíveis</h2>
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Clock className="size-5 text-primary" /> 3. Horários disponíveis</h2>
           {!service ? (
             <p className="mt-3 text-muted-foreground">Escolha um serviço para ver os horários.</p>
           ) : !dayOpen ? (
@@ -219,9 +224,9 @@ function BusinessPage() {
               {slots.map((t) => (
                 <button
                   key={t}
-                  onClick={() => setTime(t)}
+                  type="button" disabled={saving} aria-pressed={time === t} onClick={() => setTime(t)}
                   className={cn(
-                    "rounded-xl border-2 py-2.5 text-sm font-semibold transition-all",
+                    "rounded-xl border py-2.5 text-sm font-semibold transition-all",
                     time === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/40",
                   )}
                 >
@@ -233,8 +238,9 @@ function BusinessPage() {
         </section>
       </div>
 
-      <aside className="h-fit rounded-3xl border border-border bg-card p-6 shadow-soft lg:sticky lg:top-24">
-        <h3 className="text-xl font-semibold">Resumo</h3>
+      <aside className="rounded-2xl border border-primary/20 bg-card p-4 shadow-soft">
+        <h3 className="text-xl font-semibold">Resumo do agendamento</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Confira os dados antes de confirmar.</p>
         <dl className="mt-4 space-y-3 text-sm">
           <Row k="Serviço" v={service?.name ?? "—"} />
           <Row k="Dia" v={new Date(date + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} />
@@ -246,7 +252,8 @@ function BusinessPage() {
           <span className="text-muted-foreground">Total</span>
           <span className="font-display text-2xl font-semibold">{service ? brl(Number(service.price)) : "—"}</span>
         </div>
-        <Textarea className="mt-5" placeholder="Observações (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <label htmlFor="booking-notes" className="mt-4 block text-xs font-medium">Observações (opcional)</label>
+        <Textarea id="booking-notes" disabled={saving} className="mt-2" placeholder="Algo que o profissional precisa saber?" value={notes} onChange={(e) => setNotes(e.target.value)} />
         {!user ? (
           <Button asChild variant="hero" size="lg" className="mt-4 w-full">
             <Link to="/auth">Entre para agendar</Link>
@@ -254,7 +261,7 @@ function BusinessPage() {
         ) : role === "professional" ? (
           <p className="mt-4 text-center text-sm text-muted-foreground">Agendamentos são feitos por contas de cliente.</p>
         ) : (
-          <Button variant="hero" size="lg" className="mt-4 w-full" disabled={!service || !time || saving} onClick={book}>
+          <Button variant="hero" size="lg" className="mt-4 w-full" disabled={!canBook || saving} onClick={book}>
             <Check /> {saving ? "Confirmando…" : "Confirmar agendamento"}
           </Button>
         )}
