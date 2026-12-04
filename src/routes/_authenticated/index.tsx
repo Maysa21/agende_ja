@@ -60,8 +60,8 @@ function Index() {
       </section>
       {categories.length > 0 && <section aria-label="Categorias" className="space-y-2">
         <h2 className="text-lg font-semibold">Categorias</h2>
-        <div className="flex flex-wrap gap-2">
-          {["", ...categories].map(c => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`rounded-full border px-3 py-2 text-xs font-medium transition-colors ${category === c ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>{c || "Todos"}</button>)}
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {["", ...categories].map(c => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-xs font-medium transition-colors ${category === c ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>{c || "Todos"}</button>)}
         </div>
       </section>}
       <section className="space-y-3">
