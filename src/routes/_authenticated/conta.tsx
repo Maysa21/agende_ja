@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2, ChevronRight, Eye, EyeOff, Settings2, ArrowLeftRight } from "lucide-react";
+import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2, ChevronRight, Eye, EyeOff, Settings2, ArrowLeftRight, ArrowLeft } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -38,6 +38,7 @@ function AccountPage() {
   const [changing, setChanging] = useState(false);
   const [switching, setSwitching] = useState<AccountType | null>(null);
   const [pendingType, setPendingType] = useState<AccountType | null>(null);
+  const [page, setPage] = useState<"menu" | "personal" | "security" | "type" | "delete">("menu");
   const queryClient = useQueryClient();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -119,7 +120,8 @@ function AccountPage() {
 
   return (
     <main className="min-w-0 space-y-4 px-4 py-6">
-      <div><h1 className="text-3xl font-semibold">Minha conta</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie seu perfil e suas preferências.</p></div>
+      {page === "menu" ? <>
+        <div><h1 className="text-3xl font-semibold">Minha conta</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie seu perfil e suas preferências.</p></div>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-gradient-warm text-xl font-semibold text-primary-foreground">
           {(profile?.full_name || user.email || "?").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?"}
@@ -130,34 +132,28 @@ function AccountPage() {
           <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">{role === "professional" ? <Store className="size-3" /> : <UserRound className="size-3" />}{role === "professional" ? "Profissional" : "Cliente"}</span>
         </div>
       </div>
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-labelledby="account-type-title">
-        <h2 id="account-type-title" className="flex items-center gap-2 text-lg font-semibold"><ArrowLeftRight className="size-5 text-primary" /> Tipo de conta</h2><p className="text-xs text-muted-foreground">Alterne entre os modos cliente e profissional.</p>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de conta">
-          <Button
-            type="button"
-            variant={role === "client" ? "default" : "outline"}
-            aria-pressed={role === "client"}
-            disabled={switching !== null}
-            className="h-12 min-w-0"
-            onClick={() => { if (role !== "client") setPendingType("client"); }}
-          >
-            {switching === "client" ? <LoaderCircle className="animate-spin" /> : <UserRound />}
-            Cliente
-          </Button>
-          <Button
-            type="button"
-            variant={role === "professional" ? "default" : "outline"}
-            aria-pressed={role === "professional"}
-            disabled={switching !== null}
-            className="h-12 min-w-0"
-            onClick={() => { if (role !== "professional") setPendingType("professional"); }}
-          >
-            {switching === "professional" ? <LoaderCircle className="animate-spin" /> : <Store />}
-            Profissional
-          </Button>
+
+        <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
+          {([
+            ["personal", "Dados pessoais", "Nome, telefone e e-mail", UserRound],
+            ["type", "Tipo de conta", "Cliente ou profissional", ArrowLeftRight],
+            ["security", "Segurança", "Alterar sua senha", LockKeyhole],
+            ["delete", "Excluir conta", "Gerenciar exclusão permanente", Trash2],
+          ] as const).map(([key, title, description, Icon]) => (
+            <button key={key} type="button" onClick={() => setPage(key)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-muted/50">
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${key === "delete" ? "bg-destructive/10 text-destructive" : "bg-accent text-primary"}`}><Icon className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className={`block font-semibold ${key === "delete" ? "text-destructive" : ""}`}>{title}</span><span className="block text-xs text-muted-foreground">{description}</span></span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
         </div>
-      </section>
+
       {role === "professional" && <Link to="/estudio" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4"><Store className="size-6 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block font-semibold">Meu espaço</span><span className="block text-xs text-muted-foreground">Gerencie seu perfil, serviços e horários.</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></Link>}
+
+      </> : <>
+        <Button type="button" variant="ghost" size="sm" disabled={saving || changing || switching !== null || deleting} onClick={() => { setPage("menu"); setPassword(""); setConfirmation(""); setShowPassword(false); setShowConfirmation(false); if (profile) setForm({ name: profile.full_name, phone: profile.phone }); }}><ArrowLeft /> Voltar</Button>
+        <h1 className="text-2xl font-semibold">{({ personal: "Dados pessoais", type: "Tipo de conta", security: "Segurança", delete: "Excluir conta" })[page]}</h1>
+        {page === "personal" && (
       <form onSubmit={save} className="space-y-4 rounded-2xl border border-border bg-card p-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Settings2 className="size-5 text-primary" /> Dados pessoais</h2>
         <div className="space-y-2">
@@ -197,6 +193,37 @@ function AccountPage() {
           {saving ? "Salvando…" : "Salvar dados"}
         </Button>
       </form>
+        )}
+        {page === "type" && (
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-labelledby="account-type-title">
+        <h2 id="account-type-title" className="flex items-center gap-2 text-lg font-semibold"><ArrowLeftRight className="size-5 text-primary" /> Tipo de conta</h2><p className="text-xs text-muted-foreground">Alterne entre os modos cliente e profissional.</p>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de conta">
+          <Button
+            type="button"
+            variant={role === "client" ? "default" : "outline"}
+            aria-pressed={role === "client"}
+            disabled={switching !== null}
+            className="h-12 min-w-0"
+            onClick={() => { if (role !== "client") setPendingType("client"); }}
+          >
+            {switching === "client" ? <LoaderCircle className="animate-spin" /> : <UserRound />}
+            Cliente
+          </Button>
+          <Button
+            type="button"
+            variant={role === "professional" ? "default" : "outline"}
+            aria-pressed={role === "professional"}
+            disabled={switching !== null}
+            className="h-12 min-w-0"
+            onClick={() => { if (role !== "professional") setPendingType("professional"); }}
+          >
+            {switching === "professional" ? <LoaderCircle className="animate-spin" /> : <Store />}
+            Profissional
+          </Button>
+        </div>
+      </section>
+        )}
+        {page === "security" && (
       <form onSubmit={changePassword} className="space-y-4 rounded-2xl border border-border bg-card p-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <LockKeyhole className="size-5 text-primary" />
@@ -238,11 +265,15 @@ function AccountPage() {
           {changing ? "Alterando…" : "Alterar senha"}
         </Button>
       </form>
+        )}
+        {page === "delete" && (
       <section className="space-y-3 rounded-2xl border border-destructive/20 bg-card p-4">
         <h2 className="flex items-center gap-2 text-base font-semibold text-destructive"><Trash2 className="size-4" /> Excluir conta</h2>
         <p className="text-sm text-muted-foreground">A exclusão é permanente e remove seu espaço, serviços, agendamentos e conversas associados.</p>
         <Button type="button" variant="outline" className="h-11 w-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={saving || changing || switching !== null} onClick={() => setDeleteOpen(true)}><Trash2 /> Excluir minha conta</Button>
       </section>
+        )}
+      </>}
       <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null); }}>
         <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
           <AlertDialogHeader>
