@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Check, Clock, MapPin, MessageCircle, Star, ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
+import { Check, Clock, MapPin, Star, ArrowLeft, CalendarDays, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -166,9 +166,9 @@ function BusinessPage() {
               </div>
             </div>
             {biz.location && <div className="flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0 text-primary" /><span className="break-words">{biz.location}</span></div>}
-            {(mapHref || (user && role === "client" && biz.owner_id)) && <div className="flex gap-2">
+            {mapHref && <div className="flex gap-2">
               {mapHref && <Button asChild variant="outline" size="sm" className="flex-1 rounded-xl"><a href={mapHref} target="_blank" rel="noopener noreferrer"><MapPin /> Ver no mapa</a></Button>}
-              {user && role === "client" && biz.owner_id && <Button asChild variant="outline" size="sm" className="flex-1 rounded-xl"><Link to="/chat" search={{ b: biz.id }}><MessageCircle /> Conversar</Link></Button>}
+
             </div>}
           </div>
         </header>
