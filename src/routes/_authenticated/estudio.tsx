@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { Plus, Trash2, Eye, Save, Clock3, Store, Sparkles, ImagePlus, ArrowLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Eye, Save, Clock3, Store, Sparkles, ImagePlus, Camera, ArrowLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -356,7 +356,13 @@ function StudioPage() {
           <div className="min-w-0 space-y-3">
             <Label htmlFor="biz-photo">Imagem do perfil do espaço</Label>
             <p className="text-sm text-muted-foreground">Escolha uma foto sua, do estabelecimento ou um ícone para representar seu espaço. A imagem será exibida aos clientes quando o espaço estiver publicado.</p>
+            {!photo && !form.photo_path && form.emoji === "✨" ? (
+              <button type="button" disabled={saving} onClick={() => photoInput.current?.click()} aria-label="Adicionar foto" className="mx-auto grid aspect-square w-full max-w-40 place-items-center rounded-full bg-accent text-primary">
+                <span className="relative"><Camera className="size-12" /><Plus className="absolute -right-2 -top-2 size-6 rounded-full bg-accent" /></span>
+              </button>
+            ) : (
             <BusinessPhoto path={form.photo_path} preview={cropPreview ?? preview} name={form.name} emoji={form.emoji} className="mx-auto aspect-square max-w-40 rounded-full" />
+            )}
             <input ref={photoInput} id="biz-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={saving}
               onChange={(e) => {
                 const file = e.target.files?.[0];
