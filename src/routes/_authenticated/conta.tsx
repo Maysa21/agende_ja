@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2, ChevronRight, Eye, EyeOff, Settings2, ArrowLeftRight, ArrowLeft } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { LockKeyhole, Save, UserRound, LoaderCircle, Store, Trash2, ChevronRight, Eye, EyeOff, Settings2, ArrowLeftRight, ArrowLeft, Pencil, Minus, Plus } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -39,6 +39,11 @@ function AccountPage() {
   const [switching, setSwitching] = useState<AccountType | null>(null);
   const [pendingType, setPendingType] = useState<AccountType | null>(null);
   const [page, setPage] = useState<"menu" | "personal" | "security" | "delete">("menu");
+  const photoInput = useRef<HTMLInputElement>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const [editor, setEditor] = useState<{ src: string; width: number; height: number } | null>(null);
+  const [crop, setCrop] = useState({ x: 50, y: 50, zoom: 1 });
+  const [photoSaving, setPhotoSaving] = useState(false);
   const queryClient = useQueryClient();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -53,6 +58,38 @@ function AccountPage() {
         Carregando sua conta…
       </main>
     );
+
+  const avatar = typeof user.user_metadata?.personal_avatar === "string" && user.user_metadata.personal_avatar.startsWith("data:image/jpeg;base64,") ? user.user_metadata.personal_avatar : null;
+  const choosePhoto = async (file?: File) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) { toast.error("Escolha uma foto JPG, PNG ou WebP de até 10 MB."); return; }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error();
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setCrop({ x: 50, y: 50, zoom: 1 });
+      setEditor({ src: canvas.toDataURL("image/jpeg", 0.9), width: canvas.width, height: canvas.height });
+    } catch { toast.error("Não foi possível abrir a foto."); } finally { URL.revokeObjectURL(url); }
+  };
+  const savePhoto = async () => {
+    if (!editor || photoSaving) return;
+    setPhotoSaving(true);
+    try {
+      const img = new Image(); img.src = editor.src; await img.decode();
+      const side = Math.min(editor.width, editor.height) / crop.zoom;
+      const canvas = document.createElement("canvas"); canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error();
+      ctx.drawImage(img, (editor.width - side) * crop.x / 100, (editor.height - side) * crop.y / 100, side, side, 0, 0, 128, 128);
+      const data = canvas.toDataURL("image/jpeg", 0.45);
+      const { error } = await supabase.auth.updateUser({ data: { personal_avatar: data } });
+      if (error) throw error;
+      await refresh(); setEditor(null); toast.success("Foto de perfil atualizada!");
+    } catch { toast.error("Não foi possível salvar a foto. Tente novamente."); } finally { setPhotoSaving(false); }
+  };
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -123,9 +160,9 @@ function AccountPage() {
       {page === "menu" ? <>
         <div><h1 className="text-3xl font-semibold">Minha conta</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie seu perfil e suas preferências.</p></div>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-gradient-warm text-xl font-semibold text-primary-foreground">
-          {(profile?.full_name || user.email || "?").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?"}
-        </span>
+        <div className="relative size-16 shrink-0"><span className="grid size-16 overflow-hidden place-items-center rounded-full bg-gradient-warm text-xl font-semibold text-primary-foreground">{avatar ? <img src={avatar} alt="Foto de perfil" className="size-full object-cover" /> : <>
+          {(profile?.full_name || user.email || "?").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?"}</>}
+        </span><button type="button" aria-label="Editar foto de perfil" onClick={() => photoInput.current?.click()} className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Pencil className="size-3.5" /></button><input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }} /></div>
         <div className="min-w-0">
           <p className="break-words text-lg font-semibold">{profile?.full_name || "Minha conta"}</p>
           <p className="mt-1 break-all text-xs text-muted-foreground">{user.email}</p>
@@ -272,6 +309,19 @@ function AccountPage() {
       </section>
         )}
       </>}
+      <AlertDialog open={editor !== null} onOpenChange={open => { if (!open && !photoSaving) setEditor(null); }}>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+          <AlertDialogHeader><AlertDialogTitle>Ajustar foto</AlertDialogTitle><AlertDialogDescription>Arraste a imagem e ajuste o zoom para enquadrar seu rosto.</AlertDialogDescription></AlertDialogHeader>
+          {editor && <div className="relative mx-auto aspect-square w-full max-w-[260px] touch-none overflow-hidden rounded-full bg-black select-none"
+            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, left: crop.x, top: crop.y }; }}
+            onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+            onPointerMove={e => { if (!drag.current) return; const d = drag.current; const side = Math.min(editor.width, editor.height) / crop.zoom; const size = e.currentTarget.clientWidth; const dx = (editor.width / side - 1) * size; const dy = (editor.height / side - 1) * size; setCrop(c => ({ ...c, x: dx > 0 ? Math.max(0, Math.min(100, d.left - (e.clientX - d.x) / dx * 100)) : 50, y: dy > 0 ? Math.max(0, Math.min(100, d.top - (e.clientY - d.y) / dy * 100)) : 50 })); }}>
+            <img draggable={false} src={editor.src} alt="Prévia do enquadramento" className="pointer-events-none absolute max-w-none" style={{ width: (editor.width / Math.min(editor.width, editor.height)) * crop.zoom * 100 + "%", height: (editor.height / Math.min(editor.width, editor.height)) * crop.zoom * 100 + "%", left: -(editor.width / Math.min(editor.width, editor.height) * crop.zoom - 1) * crop.x + "%", top: -(editor.height / Math.min(editor.width, editor.height) * crop.zoom - 1) * crop.y + "%" }} />
+          </div>}
+          <div className="flex items-center justify-center gap-4"><Button type="button" variant="outline" size="icon" aria-label="Diminuir zoom" onClick={() => setCrop(c => ({ ...c, zoom: Math.max(1, c.zoom - .25) }))}><Minus /></Button><span className="text-sm">Zoom</span><Button type="button" variant="outline" size="icon" aria-label="Aumentar zoom" onClick={() => setCrop(c => ({ ...c, zoom: Math.min(3, c.zoom + .25) }))}><Plus /></Button></div>
+          <AlertDialogFooter><Button variant="outline" disabled={photoSaving} onClick={() => setEditor(null)}>Cancelar</Button><Button disabled={photoSaving} onClick={savePhoto}>{photoSaving ? "Salvando…" : "Concluir"}</Button></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null); }}>
         <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
           <AlertDialogHeader>
