@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Search, Star, MapPin, Sparkles } from "lucide-react";
+import { Search, Star, MapPin, Sparkles, X, ArrowRight, Store } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/slots";
 import { BusinessPhoto } from "@/components/BusinessPhoto";
@@ -25,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Index() {
   const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
   const { data: list = [], isPending, isError, fetchStatus, refetch } = useQuery({
     queryKey: ["businesses"],
     queryFn: async () => {
@@ -39,82 +39,60 @@ function Index() {
   });
   // sem internet, a busca fica "pausada": tratamos como erro
   const offline = isPending && fetchStatus === "paused";
-  const filtered = list.filter((b) =>
-    `${b.name} ${b.category} ${b.location}`.toLowerCase().includes(q.toLowerCase()),
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const categories = [...new Set(list.map(b => b.category).filter(Boolean))].sort((a,b) => a.localeCompare(b, "pt-BR"));
+  const filtered = list.filter(b =>
+    (!category || b.category === category) &&
+    normalize(`${b.name} ${b.category} ${b.location ?? ""}`).includes(normalize(q)),
   );
 
   return (
-    <main>
-      <section className="bg-gradient-hero">
-        <div className="mx-auto grid  items-center gap-6 px-4 py-6">
-          <div className="animate-rise">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-              <Sparkles className="size-3.5" /> Sem ligação, sem espera
-            </span>
-            <h1 className="mt-4 text-4xl font-semibold leading-[1.05]">
-              Seu horário, <em className="text-primary">do seu jeito.</em>
-            </h1>
-            <p className="mt-4 max-w-md text-lg text-muted-foreground">
-              Encontre profissionais perto de você, veja os horários livres e agende em segundos.
-            </p>
-            <div className="relative mt-8 max-w-md">
-              <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Unhas, barbearia, estética…"
-                className="h-14 rounded-full bg-card pl-12 text-base shadow-soft"
-              />
-            </div>
-          </div>
+    <main className="space-y-5 px-4 pb-6 pt-4">
+      <section className="rounded-3xl border border-primary/10 bg-gradient-hero p-5">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary"><Sparkles className="size-4" /> Beleza e bem-estar</span>
+        <h1 className="mt-3 text-3xl font-semibold leading-tight">Seu horário, <em className="text-primary">do seu jeito.</em></h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Encontre profissionais, escolha um serviço e agende seu próximo horário.</p>
+        <div className="relative mt-5">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar profissionais" placeholder="Busque por nome, categoria ou local" className="h-12 rounded-xl bg-card pl-11 pr-10 text-sm" />
+          {q && <button type="button" aria-label="Limpar busca" onClick={() => setQ("")} className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted-foreground"><X className="size-4" /></button>}
         </div>
       </section>
-
-      <section className="mx-auto  px-4 py-6">
-        <div className="flex items-end justify-between">
-          <h2 className="text-3xl font-semibold">Profissionais em destaque</h2>
+      {categories.length > 0 && <section aria-label="Categorias" className="space-y-2">
+        <h2 className="text-lg font-semibold">Categorias</h2>
+        <div className="flex flex-wrap gap-2">
+          {["", ...categories].map(c => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`rounded-full border px-3 py-2 text-xs font-medium transition-colors ${category === c ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground"}`}>{c || "Todos"}</button>)}
+        </div>
+      </section>}
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <div><h2 className="text-xl font-semibold">{q || category ? "Resultados da busca" : "Profissionais em destaque"}</h2><p className="mt-1 text-xs text-muted-foreground">{q || category ? "Encontre o profissional ideal" : "Explore os espaços disponíveis"}</p></div>
+          {!isPending && !isError && <span className="shrink-0 text-xs text-muted-foreground">{filtered.length} {filtered.length === 1 ? "espaço" : "espaços"}</span>}
         </div>
         {isPending && !offline ? (
-          <p className="mt-8 text-muted-foreground">Carregando…</p>
+          <div aria-busy="true" aria-label="Carregando profissionais" className="space-y-3">{[0,1,2].map(i => <div key={i} className="h-32 animate-pulse rounded-2xl bg-muted" />)}</div>
         ) : isError || offline ? (
           <LoadError message="Não foi possível carregar os profissionais. Verifique a internet e tente de novo." onRetry={() => refetch()} />
         ) : filtered.length === 0 ? (
-          <p className="mt-8 text-muted-foreground">Nenhum profissional encontrado.</p>
+          <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Store className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">Nenhum profissional encontrado</p><p className="mt-1 text-sm text-muted-foreground">Tente buscar por outro nome ou categoria.</p>{(q || category) && <button type="button" onClick={() => { setQ(""); setCategory(""); }} className="mt-3 text-sm font-semibold text-primary">Limpar filtros</button>}</div>
         ) : (
-          <div className="mt-8 grid gap-5">
-            {filtered.map((b, i) => {
-              const prices = b.services.filter((s) => s.active).map((s) => Number(s.price));
+          <div className="grid gap-3">
+            {filtered.map(b => {
+              const prices = b.services.filter(s => s.active).map(s => Number(s.price));
               return (
-                <Link
-                  key={b.id}
-                  to="/p/$id"
-                  params={{ id: b.id }}
-                  className="group animate-rise rounded-3xl border border-border bg-card p-6 shadow-soft transition-all hover:-translate-y-1 hover:shadow-glow"
-                  style={{ animationDelay: `${i * 60}ms` }}
-                >
-                  {b.photo_path && <BusinessPhoto path={b.photo_path} name={b.name} emoji={b.emoji} className="mb-4" />}
-                  <div className="flex items-start justify-between">
-                    <span className="grid size-14 place-items-center rounded-2xl bg-accent text-3xl">{b.emoji}</span>
-                    <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-sm font-semibold">
-                      <Star className="size-3.5 fill-primary text-primary" /> {Number(b.rating).toFixed(1)}
-                    </span>
+                <Link key={b.id} to="/p/$id" params={{ id: b.id }} className="block overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-primary/40">
+                  <div className="flex items-start gap-3">
+                    <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-accent">
+                      {b.photo_path ? <BusinessPhoto path={b.photo_path} name={b.name} emoji={b.emoji} className="!h-full !w-full !aspect-square !rounded-xl" /> : <span className="grid size-full place-items-center text-3xl">{b.emoji}</span>}
+                    </div>
+                    <div className="min-w-0 flex-1"><h3 className="break-words text-lg font-semibold leading-tight">{b.name}</h3><p className="mt-1 text-xs text-muted-foreground">{b.category}</p>
+                      {(b.location || b.maps_url) && <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="size-3.5 shrink-0" /><span className="break-words">{b.location || "Ver no mapa"}</span></p>}
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-semibold"><Star className="size-3.5 fill-primary text-primary" />{Number(b.rating).toFixed(1)}</span>
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold">{b.name}</h3>
-                  <p className="text-sm text-muted-foreground">{b.category}</p>
-                  {b.location ? (
-                    <p className="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
-                      <MapPin className="size-3.5" /> {b.location}
-                    </p>
-                  ) : b.maps_url ? (
-                    <p className="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
-                      <MapPin className="size-3.5" /> Ver no mapa
-                    </p>
-                  ) : null}
-                  <div className="mt-5 flex items-center justify-between">
-                    <span className="text-sm">
-                      {prices.length ? <>a partir de <strong>{brl(Math.min(...prices))}</strong></> : "Em breve"}
-                    </span>
-                    <Button size="sm" variant="ink" tabIndex={-1}>Agendar</Button>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <span className="text-xs text-muted-foreground">{prices.length ? <>A partir de <strong className="text-sm text-foreground">{brl(Math.min(...prices))}</strong></> : "Em breve"}</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Agendar <ArrowRight className="size-3.5" /></span>
                   </div>
                 </Link>
               );
